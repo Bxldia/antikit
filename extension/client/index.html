@@ -1,0 +1,1435 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Antikit</title>
+<style>
+/* Tokens 1:1 aus Antik (client/css/antik.css). Siehe Vault-Notiz "Design-System". */
+:root {
+  --bg: #18181B; --surface: #202024; --raised: #2A2A2F;
+  --card-a: rgba(38,38,43,.86); --card-b: rgba(32,32,36,.82);
+  --tile: rgba(42,42,47,.75); --btn: rgba(42,42,47,.8);
+  --toast-bg: rgba(42,42,47,.97); --menu-bg: rgba(32,32,36,.98);
+  --hair: rgba(255,255,255,.07); --b06: rgba(255,255,255,.06); --b08: rgba(255,255,255,.08);
+  --gridc: rgba(255,255,255,.05);
+  --text: #ECE8E1; --muted: #8E8A83; --soft: #A39F98;
+  --lav: #B6A6F0; --lav-hover: #CEC3F8; --on-lav: #1E1838; --lav-glow: rgba(182,166,240,.35);
+  --a00: rgba(182,166,240,0); --a12: rgba(182,166,240,.12); --a18: rgba(182,166,240,.18);
+  --a35: rgba(182,166,240,.35); --a50: rgba(182,166,240,.5);
+  --crv: #ECE8E1; --backdrop: rgba(16,16,18,.6); --shadow: rgba(0,0,0,.3); --shadow2: rgba(0,0,0,.45);
+  --ease: cubic-bezier(0.22,1,0.36,1);
+  --font: Inter, "Segoe UI Variable Text", "Segoe UI", -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+  --k: 1; --r: 1;
+}
+* { box-sizing: border-box; }
+button { font: inherit; color: inherit; }
+
+/* Panel füllt das ganze AE-Fenster */
+html, body { margin: 0; height: 100%; overflow: hidden; background: var(--bg); font-family: var(--font); }
+.frame { width: 100%; height: 100%; overflow: hidden; }
+
+/* Panel */
+.ak { position: relative; height: 100%; overflow: hidden; overflow: clip; font-family: var(--font); font-size: calc(12px * var(--k)); line-height: 1.25; color: var(--text); background: var(--bg); font-variant-numeric: tabular-nums; user-select: none; }
+.wrap { position: relative; height: 100%; padding: 12px 14px 14px; display: flex; flex-direction: column; gap: 10px; }
+
+/* Kopfzeile: links Seiten-Tabs (wie Nothi), rechts Logo + Wortmarke, Lupe, Zahnrad (wie Antik) */
+.head { display: flex; align-items: center; gap: 4px; min-height: calc(32px * var(--k)); flex: none; min-width: 0; }
+.tabs { position: relative; display: flex; gap: 2px; flex: none; }
+.tab { position: relative; z-index: 1; width: calc(32px * var(--k)); height: calc(30px * var(--k)); display: flex; align-items: center; justify-content: center; padding: 0; background: none; border: none; color: var(--muted); cursor: pointer; transition: color .25s; }
+.tab:hover { color: var(--text); }
+.tab.on { color: var(--lav); }
+.tab svg { width: calc(17px * var(--k)); height: calc(17px * var(--k)); fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.ind { position: absolute; z-index: 0; top: 0; left: 0; width: calc(32px * var(--k)); height: calc(30px * var(--k)); border-radius: calc(8px * var(--r)); background: var(--a12); border: 1px solid var(--a35); transition: transform .4s var(--ease), opacity .2s; }
+.ak.setopen .ind { opacity: 0; }
+.ak.setopen .tab.on { color: var(--muted); }
+.spacer { flex: 1; min-width: 0; }
+.mark { flex: none; font-size: calc(12px * var(--k)); font-weight: 500; letter-spacing: .12em; color: var(--lav); display: flex; align-items: center; gap: 6px; white-space: nowrap; margin: 0 2px 0 4px; }
+.mark .logo { display: block; width: calc(16px * var(--k)); height: calc(16px * var(--k)); }
+.mark .logo .tl { fill: none; stroke: currentColor; stroke-opacity: .35; stroke-width: 2.5; }
+.mark .logo .dt { fill: var(--text); }
+.ak.compact .mark .wm, .ak.mini .mark .wm, .ak.nowm .mark .wm { display: none; }
+.ak.mini .mark { display: none; }
+.ib { width: calc(30px * var(--k)); height: calc(30px * var(--k)); flex: none; display: flex; align-items: center; justify-content: center; padding: 0; background: none; border: 1px solid transparent; border-radius: calc(8px * var(--r)); color: var(--soft); cursor: pointer; transition: color .2s, border-color .2s; }
+.ib:hover, .ib.on { color: var(--lav); border-color: var(--a35); }
+.ib svg { width: calc(17px * var(--k)); height: calc(17px * var(--k)); transition: transform .4s var(--ease); }
+.gear.on svg { transform: rotate(90deg); }
+
+/* Seiten: gleiten je nach Richtung herein */
+.views { position: relative; flex: 1; min-height: 0; }
+.page { position: absolute; inset: 0; overflow-y: auto; overflow-x: hidden; padding: 2px 2px 56px; opacity: 0; transform: translateX(22px); pointer-events: none; transition: opacity .25s var(--ease), transform .35s var(--ease); }
+.page.left { transform: translateX(-22px); }
+.page.on { opacity: 1; transform: none; pointer-events: auto; }
+/* Scrollleiste mit Abstand: breite, unsichtbare Spur, darin ein schmaler Balken (Rand transparent) */
+.page::-webkit-scrollbar { width: 16px; }
+.page::-webkit-scrollbar-thumb { background: var(--raised); background-clip: padding-box; border: 5px solid transparent; border-left-width: 6px; border-right-width: 5px; border-radius: 8px; min-height: 40px; }
+.page::-webkit-scrollbar-thumb:hover { background-color: var(--muted); }
+.ak.wide .pin { column-count: 2; column-gap: 22px; }
+/* Eigene Anordnung: Zeilen, in einer Zeile bis zu 3 Abschnitte nebeneinander */
+.ak.wide .pin.multi { column-count: 1; }
+.lrow { display: flex; gap: 16px; break-inside: avoid; margin-bottom: 14px; border-bottom: 1px solid var(--hair); }
+.lrow:last-child { border-bottom: none; }
+.lrow.empty { display: none; }
+.lrow > .sec { flex: 1 1 0; min-width: 0; }
+.lrow > .sec + .sec { padding-left: 16px; border-left: 1px solid var(--hair); }
+.ak.compact .lrow { flex-direction: column; gap: 0; }
+.lrow.side .swatches { grid-template-columns: repeat(4, 1fr); }
+.ak.compact .lrow > .sec + .sec { padding-left: 0; border-left: none; border-top: 1px solid var(--hair); padding-top: 12px; }
+
+/* Abschnitte mit Versal-Überschrift, einklappbar */
+.sec { position: relative; break-inside: avoid; padding-bottom: 16px; }
+.sec.hide { display: none; }
+/* Größe ziehen (Nutzerwunsch 2026-12-06): Unterkante = Höhe, Trennlinie zwischen nebeneinanderliegenden Abschnitten = Breite.
+   Doppelklick = zurück auf automatisch. Gespeichert in ST.sizes (Höhe in px) und ST.grow (Breitenanteil). */
+.srz { position: absolute; left: 0; right: 0; bottom: 0; height: 12px; cursor: ns-resize; touch-action: none; z-index: 2; }
+.srz::after { content: ""; position: absolute; left: 50%; bottom: 4px; width: 32px; height: 3px; margin-left: -16px; border-radius: 2px; background: var(--muted); opacity: 0; transition: opacity .2s, background .2s; }
+.sec:hover > .srz::after { opacity: .4; }
+.srz:hover::after, .srz.act::after { opacity: 1; background: var(--lav); }
+.swz { display: none; position: absolute; top: 0; bottom: 0; left: -6px; width: 12px; cursor: ew-resize; touch-action: none; z-index: 2; }
+.lrow.side > .sec + .sec > .swz { display: block; }
+.swz::after { content: ""; position: absolute; top: 0; bottom: 12px; left: 5px; width: 2px; border-radius: 1px; background: var(--lav); opacity: 0; transition: opacity .2s; }
+.swz:hover::after, .swz.act::after { opacity: 1; }
+.ak.locked .srz, .ak.locked .swz, .ak.compact .swz, .sec.closed > .srz { display: none !important; }
+.sec.sized > .secb { height: var(--h); overflow: auto; display: flex; flex-direction: column; }
+.sec.sized > .secb > * { flex: 1 0 auto; }
+.sec.sized .stack > .pvw { flex: 1 1 auto; display: flex; flex-direction: column; min-height: 0; }
+.sec.sized .pvw > .pv { flex: 1 1 auto; }
+.sec.sized .ptree { max-height: none; }
+.sec.sized .txc .txstage { flex: 1 1 auto; }
+body.rszv, body.rszv * { cursor: ns-resize !important; user-select: none; }
+body.rszh, body.rszh * { cursor: ew-resize !important; user-select: none; }
+/* Verschieben: Griff erscheint beim Überfahren der Überschrift */
+.sech .grip { flex: none; width: 8px; height: 12px; margin-left: -2px; opacity: 0; transition: opacity .2s; background-image: radial-gradient(currentColor 1.1px, transparent 1.3px); background-size: 4px 4px; }
+.ak:not(.locked) .sech { cursor: grab; }
+.ak:not(.locked) .sech:hover .grip { opacity: .8; }
+.ak.locked .sech .grip { display: none; }
+.sec.dragging { opacity: .3; }
+.ak.dragon, .ak.dragon * { cursor: grabbing !important; user-select: none; }
+.dghost { position: fixed; z-index: 60; pointer-events: none; padding: 7px 12px; border-radius: calc(8px * var(--r)); background: var(--menu-bg); border: 1px solid var(--lav); box-shadow: 0 12px 30px var(--shadow2); font: 500 calc(11px * var(--k)) var(--font); letter-spacing: .06em; text-transform: uppercase; color: var(--lav); transform: translate(-50%, -130%) rotate(-2deg); white-space: nowrap; }
+.dghost small { display: block; margin-top: 2px; letter-spacing: 0; text-transform: none; font-weight: 400; color: var(--muted); }
+.dind { position: fixed; z-index: 59; pointer-events: none; border-radius: 2px; background: var(--lav); box-shadow: 0 0 0 3px var(--a18), 0 0 12px var(--lav-glow); transition: left .12s, top .12s, width .12s, height .12s; }
+.tab.droptab { color: var(--lav); background: var(--a18); border-radius: calc(8px * var(--r)); }
+/* Vorschauen einzeln ausblenden (Einstellung oder × an der Vorschau) */
+.pvw { position: relative; }
+.sec.nopv .pvw { display: none; }
+.pvx { position: absolute; top: 6px; right: 6px; z-index: 3; width: 20px; height: 20px; padding: 0; display: flex; align-items: center; justify-content: center; border-radius: calc(6px * var(--r)); border: 1px solid var(--hair); background: var(--menu-bg); color: var(--muted); opacity: 0; transition: opacity .15s, color .15s, border-color .15s; cursor: pointer; }
+.pvx svg { width: 10px; height: 10px; }
+.pvw:hover .pvx, .pvx:focus-visible { opacity: 1; }
+.pvx:hover { color: var(--lav); border-color: var(--a35); }
+.ak.calm .pvx { transition: none; }
+.sech { display: flex; align-items: center; width: 100%; gap: 6px; background: none; border: none; padding: 2px 0 10px; cursor: pointer; font-size: calc(11px * var(--k)); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); text-align: left; }
+.sech span { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sech:hover { color: var(--text); }
+.sech i { width: 7px; height: 7px; border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor; transform: rotate(45deg) translateY(-2px); transition: transform .3s var(--ease); flex: none; }
+.sec.closed .sech i { transform: rotate(-45deg); }
+.sec.closed .secb { display: none; }
+.sec.closed { padding-bottom: 4px; }
+.sec.flash { animation: flash 1s var(--ease); }
+@keyframes flash { 0% { box-shadow: 0 0 0 0 var(--lav-glow); background: var(--a12); } 100% { box-shadow: 0 0 0 10px var(--a00); background: transparent; } }
+.row { display: flex; gap: 8px; align-items: center; min-width: 0; }
+.stack { display: flex; flex-direction: column; gap: 12px; }
+.empty { font-size: calc(12px * var(--k)); color: var(--muted); line-height: 1.5; }
+
+/* Kacheln */
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(calc(56px * var(--k)), 1fr)); gap: 6px; }
+.ak.compact .grid { grid-template-columns: repeat(auto-fill, minmax(calc(40px * var(--k)), 1fr)); }
+.tile { position: relative; min-width: 0; background: var(--tile); border: 1px solid var(--b06); border-radius: calc(6px * var(--r)); padding: 8px 4px 6px; cursor: pointer; text-align: center; transition: transform .2s var(--ease), border-color .2s; }
+.tile:hover, .tile:focus-visible { transform: translateY(-2px); border-color: var(--a50); outline: none; }
+.tile svg { display: block; width: calc(20px * var(--k)); height: calc(20px * var(--k)); margin: 1px auto 0; }
+/* Icon zeichnet sich bei Hover: per JS mit echter Linienlänge, alle Icons gleich schnell (drawIcon) */
+.tile svg * { fill: none; stroke: var(--crv); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; transition: stroke .2s; }
+.tile:hover svg *, .tile:focus-visible svg * { stroke: var(--lav); }
+.tile .nm { font-size: calc(11px * var(--k)); color: var(--soft); margin-top: 5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; transition: color .2s; }
+.tile:hover .nm { color: var(--text); }
+.ak.compact .tile .nm { display: none; }
+.hint { font-size: calc(11px * var(--k)); color: var(--muted); line-height: 1.5; }
+.hint b { font-weight: 500; color: var(--soft); }
+.hit { animation: pop .45s var(--ease); }
+@keyframes pop { 0% { transform: scale(.8); box-shadow: 0 0 0 0 var(--lav-glow); } 60% { box-shadow: 0 0 0 6px var(--lav-glow); } 100% { transform: none; box-shadow: 0 0 0 0 var(--a00); } }
+
+/* Bedienelemente (wie Antik) */
+.slhead { display: flex; justify-content: space-between; gap: 8px; }
+.slhead span:last-child { color: var(--soft); flex: none; }
+.sl { position: relative; height: 36px; cursor: pointer; touch-action: none; outline: none; }
+.sl .tr { position: absolute; left: 0; right: 0; top: 14px; height: 8px; border-radius: 4px; background: var(--raised); }
+.sl .fi { position: absolute; left: 0; top: 14px; height: 8px; border-radius: 4px; background: var(--lav); }
+.sl .th { position: absolute; top: 7px; width: 22px; height: 22px; margin-left: -11px; border-radius: 50%; background: var(--lav); border: 3px solid var(--bg); transition: transform .15s; }
+.sl:hover .th, .sl:focus .th { transform: scale(1.12); }
+.setrow { display: flex; justify-content: space-between; align-items: center; gap: 10px; min-width: 0; }
+.setrow small { display: block; color: var(--muted); font-size: calc(11px * var(--k)); margin-top: 2px; }
+.sw { width: 40px; height: 22px; border-radius: 11px; background: var(--raised); position: relative; cursor: pointer; border: none; flex: none; padding: 0; transition: background .2s; }
+.sw::after { content: ""; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: var(--muted); transition: all .25s var(--ease); }
+.sw.on { background: var(--a35); }
+.sw.on::after { left: 21px; background: var(--lav); }
+.seg { display: flex; gap: 4px; flex-wrap: wrap; }
+.ghost { min-height: calc(32px * var(--k)); max-width: 100%; background: var(--btn); color: var(--text); border: 1px solid var(--b08); border-radius: calc(8px * var(--r)); font: 400 calc(12px * var(--k)) var(--font); padding: 0 10px; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: inline-flex; align-items: center; justify-content: center; transition: border-color .2s, background .2s; }
+.ghost:hover { border-color: var(--a50); }
+.ghost.on { border-color: var(--lav); color: var(--lav); background: var(--a12); }
+.seg .ghost { min-height: calc(28px * var(--k)); padding: 0 9px; }
+.apply { position: relative; overflow: hidden; width: 100%; min-height: calc(40px * var(--k)); padding: 0 10px; border: none; border-radius: calc(8px * var(--r)); background: var(--lav); color: var(--on-lav); font: 500 calc(13px * var(--k)) var(--font); white-space: nowrap; cursor: pointer; transition: background .2s; }
+.apply:hover { background: var(--lav-hover); }
+.apply::after { content: ""; position: absolute; top: 0; bottom: 0; left: -40%; width: 40%; background: linear-gradient(90deg, transparent, rgba(255,255,255,.55), transparent); opacity: 0; }
+.apply.go::after { animation: streak .55s var(--ease); }
+.apply.done { animation: pulse .6s var(--ease); }
+@keyframes streak { 0% { opacity: 1; transform: translateX(0); } 100% { opacity: 1; transform: translateX(350%); } }
+@keyframes pulse { 0% { box-shadow: 0 0 0 0 var(--lav-glow); } 100% { box-shadow: 0 0 0 10px var(--a00); } }
+.card { background: linear-gradient(180deg, var(--card-a), var(--card-b)); border: 1px solid var(--hair); border-radius: calc(10px * var(--r)); box-shadow: 0 8px 24px var(--shadow); }
+
+/* Ausrichten */
+.pad { position: relative; aspect-ratio: 16 / 9; overflow: hidden; }
+/* Komp-Rahmen im Align-Modus: die Punkte sitzen auf seinen Ecken, Kantenmitten und der Mitte; die Box (Ebene) liegt mit ihrer Mitte darauf */
+.pfr { position: absolute; left: 19%; top: 19%; width: 62%; height: 62%; border: 1px dashed var(--a35); border-radius: 2px; pointer-events: none; transition: opacity .3s; }
+.pad.m-anchor .pfr { opacity: 0; }
+.pbox { position: absolute; width: 28%; height: 28%; border: 1.5px solid var(--lav); background: var(--a12); border-radius: 3px; transition: left .4s var(--ease), top .4s var(--ease), width .4s var(--ease), height .4s var(--ease); }
+.anc { position: absolute; width: 8px; height: 8px; margin: -4px 0 0 -4px; border-radius: 50%; background: var(--text); box-shadow: 0 0 0 3px var(--lav-glow); opacity: 0; transition: left .4s var(--ease), top .4s var(--ease), opacity .2s; }
+.pad.m-anchor .anc { opacity: 1; }
+.dots { position: absolute; inset: 0; }
+.dots button { position: absolute; width: 28px; height: 28px; margin: -14px 0 0 -14px; background: none; border: none; cursor: pointer; display: flex; align-items: center; justify-content: center; padding: 0; transition: left .4s var(--ease), top .4s var(--ease); }
+.dots button i { width: 11px; height: 11px; border-radius: 50%; border: 1.5px solid var(--soft); transition: transform .2s var(--ease), background .2s, border-color .2s; }
+.dots button:hover i { border-color: var(--lav); transform: scale(1.35); }
+.dots button.on i { background: var(--lav); border-color: var(--lav); box-shadow: 0 0 0 4px var(--a18); }
+
+/* Split/Merge-Knöpfe */
+.hint.soon { color: var(--soft); border-left: 2px solid var(--lav); padding-left: 8px; }
+.seqbtns .apply { flex: 1.4; }
+.seqbtns .ghost { flex: 1; min-height: calc(40px * var(--k)); font-size: calc(13px * var(--k)); }
+
+/* Setup: Mini-Projektfenster + Knöpfe */
+.ptree { padding: 6px; display: flex; flex-direction: column; gap: 1px; max-height: calc(200px * var(--k)); overflow: auto; }
+.ptree::-webkit-scrollbar { width: 12px; }
+.ptree::-webkit-scrollbar-thumb { background: var(--raised); background-clip: padding-box; border: 4px solid transparent; border-left-width: 5px; border-right-width: 3px; border-radius: 6px; }
+.pr { display: flex; align-items: center; gap: 7px; min-width: 0; min-height: calc(22px * var(--k)); padding-right: 7px; border-radius: calc(5px * var(--r)); font-size: calc(11.5px * var(--k)); color: var(--text); }
+.pr svg { flex: none; width: 14px; height: 14px; fill: none; stroke: var(--soft); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.pr.dir svg { stroke: var(--lav); }
+.pr.dir .nm { font-weight: 500; }
+.pr .nm { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pr .tg { flex: none; font-size: calc(10px * var(--k)); color: var(--muted); }
+.pr .tg.live { color: var(--lav); }
+.pr.unused .nm { color: var(--muted); }
+.pr.new { animation: prIn .6s var(--ease) backwards; }
+@keyframes prIn { 0% { opacity: 0; transform: translateX(-8px); background: var(--a18); } 50% { opacity: 1; transform: none; background: var(--a18); } 100% { background: transparent; } }
+.pr.gone { transition: opacity .3s, transform .3s var(--ease); opacity: 0; transform: translateX(12px); }
+.setbtns, .tools3, .rnrow { display: flex; gap: 6px; min-width: 0; }
+.setbtns .apply, .setbtns .ghost { flex: 1; min-height: calc(40px * var(--k)); display: inline-flex; align-items: center; justify-content: center; gap: 7px; font-size: calc(13px * var(--k)); }
+.tools3 .ghost { flex: 1; gap: 6px; padding: 0 6px; }
+.setbtns svg, .tools3 svg { flex: none; width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+/* Schmales Panel: Folders/Clean up rutschen untereinander, sobald beide nicht mehr ganz passen;
+   Precomp/Decomp/Rename werden eine Spalte, wenn ihre Zeile unter 285 px ist (Klasse narrow, per ResizeObserver). Notfalls kürzt der Text mit „…“ statt überzulaufen. */
+.setbtns { flex-wrap: wrap; }
+.setbtns .apply, .setbtns .ghost { flex: 1 1 104px; min-width: 0; }
+.tools3 .ghost { min-width: 0; }
+.setbtns span, .tools3 span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tools3.narrow { flex-direction: column; }
+.tools3.narrow .ghost { flex: none; min-height: calc(34px * var(--k)); }
+.ghost.warn:hover { border-color: rgba(232,110,110,.6); color: #F09A9A; }
+.rnrow { display: none; }
+.rnrow.on { display: flex; }
+.rnrow .ghost { flex: none; min-height: calc(30px * var(--k)); }
+
+/* Text: Split & Merge (Vorschau mit Ebenenliste) */
+.txc { padding: 12px; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+/* Bühne wie ein kleiner Komp-Viewer: dunkler Grund, feines Raster, Text mittig */
+.txstage { position: relative; display: flex; align-items: center; justify-content: center; min-height: calc(124px * var(--k)); padding: 14px 10px; border-radius: calc(7px * var(--r)); overflow: hidden;
+  background-color: var(--bg); background-image: linear-gradient(var(--gridc) 1px, transparent 1px), linear-gradient(90deg, var(--gridc) 1px, transparent 1px); background-size: 14px 14px; background-position: center; box-shadow: inset 0 0 0 1px var(--hair); }
+.txs { --u: .12em; position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; padding: 0; border-radius: 6px; font: 600 calc(20px * var(--k)) / 1.12 var(--font); color: var(--text); letter-spacing: -.015em; transition: gap .35s var(--ease), padding .35s var(--ease); }
+.tpa { position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; border-radius: 6px; transition: gap .35s var(--ease), padding .35s var(--ease); }
+.tli { position: relative; display: flex; gap: .26em; border-radius: 5px; transition: gap .35s var(--ease), padding .35s var(--ease); }
+.twd { position: relative; display: inline-flex; gap: 0; border-radius: 4px; transition: gap .35s var(--ease), padding .35s var(--ease); }
+.tch { position: relative; display: inline-block; border-radius: 3px; transition: padding .35s var(--ease); }
+.twd.tx-i { font-style: italic; color: var(--lav); }
+.twd.tx-l { font-weight: 400; color: var(--soft); }
+/* Zerlegt: Teile rücken auseinander, damit jeder Rahmen frei steht */
+.txs.split { gap: 7px; }
+.txs.split .tpa { gap: 5px; }
+.txs.by-w .tli { gap: .42em; }
+/* jedes Stück = eigene Ebene: feiner Rahmen mit Luft zum Text, Ankerpunkt als Ring auf der eigenen Grundlinie */
+.txs .pc, .txs.pc { padding: .08em .28em .12em; background: var(--a12); box-shadow: inset 0 0 0 1px var(--a35); transition: padding .35s var(--ease), background .2s, box-shadow .2s; }
+.txs.pc { padding: 8px 12px 9px; }
+.txs.by-l .pc { padding: .08em .1em .12em; }
+.txs .pc::after, .txs.pc::after { content: ""; position: absolute; left: -3px; bottom: calc(.12em + .2em); width: 7px; height: 7px; box-sizing: border-box; border-radius: 50%; background: var(--bg); border: 1.5px solid var(--lav); pointer-events: none; }
+.txs.pc::after { bottom: calc(9px + .2em); left: -3.5px; }
+/* Buchstaben: kleine Boxen, daher kleiner Ankerpunkt, damit er keine Glyphe verdeckt */
+.txs.by-l .twd { gap: 4px; }
+.txs.by-l .tli { gap: .6em; }
+.txs.by-l .pc::after { width: 4px; height: 4px; left: -2px; border: none; background: var(--lav); }
+/* Vorschau vor dem Split: die künftigen Teile gestrichelt umrandet */
+.txs .pk { outline: 1px dashed var(--lav); outline-offset: 1px; }
+.txs .pc.hot, .txs.pc.hot { background: var(--a18); box-shadow: inset 0 0 0 1.5px var(--lav); }
+.txr.hot { background: var(--a12); }
+.txr.hot .nm { color: var(--lav); }
+.txls { display: flex; flex-direction: column; gap: 2px; padding-top: 9px; border-top: 1px solid var(--hair); }
+.txr { display: flex; align-items: center; gap: 7px; min-width: 0; height: calc(22px * var(--k)); padding: 0 7px; border-radius: calc(5px * var(--r)); background: var(--tile); font-size: calc(11px * var(--k)); color: var(--soft); }
+.txr .n { flex: none; width: 16px; text-align: right; color: var(--muted); }
+.txr .ty { flex: none; width: 12px; text-align: center; font-weight: 600; color: var(--lav); }
+.txr .nm { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--text); }
+.txr .tg { flex: none; color: var(--muted); font-size: calc(10px * var(--k)); white-space: nowrap; }
+.txr .kf { font-weight: 400; color: var(--lav); letter-spacing: .1em; }
+.txr.off { opacity: .45; }
+.txr.more { justify-content: center; background: none; color: var(--muted); }
+.txhelp { display: none; flex-direction: column; gap: 7px; padding: 10px; background: var(--surface); border: 1px solid var(--b08); border-radius: calc(10px * var(--r)); }
+.txhelp.on { display: flex; }
+#txhelpb.on svg { transform: none; }
+
+/* Labels */
+.swatches { display: grid; grid-template-columns: repeat(8, 1fr); gap: 4px; }
+.ak.compact .swatches { grid-template-columns: repeat(4, 1fr); }
+.swc { position: relative; height: calc(24px * var(--k)); border: 1px solid var(--b08); border-radius: calc(5px * var(--r)); cursor: pointer; padding: 0; transition: transform .2s var(--ease), box-shadow .2s; }
+.swc:hover { transform: translateY(-2px); box-shadow: 0 0 0 2px var(--a50); }
+.swc.none, .chip i.nolab { background: var(--raised) linear-gradient(135deg, transparent 46%, var(--muted) 46%, var(--muted) 54%, transparent 54%); }
+/* Labels-Editor: eigene Farben per Farbfeld, eigener Name, entfernen/hinzufügen */
+.lbed { display: flex; flex-direction: column; gap: 8px; }
+.lrow { justify-content: flex-start; gap: 6px; }
+.lrow .swatch { order: -1; max-width: none; padding: 0 4px; min-height: calc(28px * var(--k)); }
+.lrow .swatch b { display: none; }
+.lname { height: calc(28px * var(--k)) !important; }
+.lx { flex: none; width: 26px; height: 26px; background: none; border: 1px solid transparent; border-radius: calc(6px * var(--r)); color: var(--muted); cursor: pointer; padding: 0; font-size: 16px; line-height: 1; transition: color .2s, border-color .2s; }
+.lx:hover { color: var(--text); border-color: var(--b08); }
+.btns { display: flex; gap: 6px; flex-wrap: wrap; }
+.btns .ghost { flex: 1; }
+.ghost:disabled { opacity: .4; cursor: default; border-color: var(--b08); }
+
+/* Farb-Editor wie Antik (theme.js): Vorschläge, Farbfeld, Farbton-Leiste, Hex-Feld */
+.crow { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-width: 0; }
+.crow .ctext { min-width: 0; overflow-wrap: anywhere; }
+.crow small { display: block; color: var(--muted); font-size: calc(11px * var(--k)); margin-top: 2px; }
+.swatch { flex: none; display: flex; align-items: center; gap: 7px; min-height: calc(28px * var(--k)); max-width: 55%; padding: 0 9px 0 5px; background: var(--btn); border: 1px solid var(--b08); border-radius: calc(8px * var(--r)); color: var(--text); cursor: pointer; transition: border-color .2s; }
+.swatch:hover, .swatch.on { border-color: var(--a50); }
+.swatch i { flex: none; width: calc(18px * var(--k)); height: calc(18px * var(--k)); border-radius: calc(5px * var(--r)); border: 1px solid var(--b08); }
+.swatch b { font-weight: 400; font-size: calc(11px * var(--k)); color: var(--soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.cwrap { display: flex; flex-direction: column; gap: 8px; }
+.cedit { display: none; flex-direction: column; gap: 8px; padding: 10px; background: var(--surface); border: 1px solid var(--b08); border-radius: calc(10px * var(--r)); }
+.cedit.on { display: flex; }
+.cchips { display: grid; grid-template-columns: repeat(auto-fill, minmax(20px, 1fr)); gap: 6px; }
+.cchip { height: 20px; border: 1px solid var(--b08); border-radius: calc(6px * var(--r)); cursor: pointer; padding: 0; transition: transform .15s; }
+.cchip:hover { transform: scale(1.12); }
+.sv { position: relative; height: 96px; border-radius: calc(6px * var(--r)); cursor: crosshair; touch-action: none; background-image: linear-gradient(to top, #000, rgba(0,0,0,0)), linear-gradient(to right, #FFF, rgba(255,255,255,0)); }
+.hue { position: relative; height: 12px; border-radius: 6px; cursor: pointer; touch-action: none; background: linear-gradient(to right, #F00, #FF0, #0F0, #0FF, #00F, #F0F, #F00); }
+.sv i, .hue i { position: absolute; width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 50%; border: 2px solid #FFF; box-shadow: 0 0 0 1px rgba(0,0,0,.5); pointer-events: none; }
+.hue i { top: 50%; }
+.hexrow { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.hexdot { flex: none; width: calc(22px * var(--k)); height: calc(22px * var(--k)); border-radius: calc(6px * var(--r)); border: 1px solid var(--b08); }
+.hexin, .lname { flex: 1; min-width: 0; height: calc(30px * var(--k)); background: var(--bg); color: var(--text); border: 1px solid var(--b08); border-radius: calc(7px * var(--r)); font: 400 calc(12px * var(--k)) var(--font); padding: 0 8px; outline: none; user-select: text; }
+.hexin:focus, .lname:focus { border-color: var(--a50); }
+.hexrow .ghost { min-height: calc(30px * var(--k)); }
+
+/* Kleines Dropdown (Solid-Farbe) */
+.pop { position: absolute; z-index: 25; width: 232px; max-width: calc(100% - 20px); padding: 10px; display: flex; flex-direction: column; gap: 8px; background: var(--menu-bg); border: 1px solid var(--b08); border-radius: calc(10px * var(--r)); box-shadow: 0 16px 40px var(--shadow2); opacity: 0; transform: translateY(-4px) scale(.97); pointer-events: none; transition: opacity .18s, transform .25s var(--ease); }
+.pop.on { opacity: 1; transform: none; pointer-events: auto; }
+.pop .cedit { display: flex; padding: 0; background: none; border: none; }
+.pop .cchips { grid-template-columns: repeat(10, 1fr); gap: 4px; }
+.pophead { font-size: calc(11px * var(--k)); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.pop .apply { min-height: calc(34px * var(--k)); }
+
+/* Hintergrundfoto wie Antik: Bild-Ebene + Schleier in der Hintergrundfarbe für Lesbarkeit */
+.bgclip { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.bgimg { position: absolute; inset: -40px; background-size: cover; background-position: center; opacity: 0; transition: opacity .3s; pointer-events: none; }
+.scrim { position: absolute; inset: 0; background: var(--scrim); opacity: 0; transition: opacity .3s; pointer-events: none; }
+.bgs { display: grid; grid-template-columns: repeat(auto-fill, minmax(calc(64px * var(--k)), 1fr)); gap: 6px; }
+.bgt { position: relative; aspect-ratio: 16 / 10; display: flex; align-items: center; justify-content: center; border: 1px solid var(--b08); border-radius: calc(7px * var(--r)); background: var(--raised) center / cover no-repeat; cursor: pointer; color: var(--soft); font-size: calc(11px * var(--k)); transition: border-color .2s, transform .2s var(--ease), box-shadow .2s; }
+.bgt:hover { border-color: var(--a50); transform: translateY(-2px); }
+.bgt.on { border-color: var(--lav); box-shadow: 0 0 0 2px var(--a35); }
+.bgt.add { border-style: dashed; font-size: 18px; background: none; }
+.bgt .bx { position: absolute; top: 3px; right: 3px; width: 18px; height: 18px; border-radius: 50%; background: rgba(0,0,0,.65); color: #FFF; border: none; font-size: 12px; line-height: 18px; padding: 0; cursor: pointer; opacity: 0; transition: opacity .15s; }
+.bgt:hover .bx, .bgt:focus-within .bx { opacity: 1; }
+
+/* Kopfzeile eines Abschnitts mit optionalem Knopf (z. B. Labels-Farbauswahl) */
+.sechw { display: flex; align-items: flex-start; gap: 4px; }
+.sechw .sech { flex: 1; min-width: 0; }
+.stool { flex: none; width: 22px; height: 22px; margin-top: -3px; display: flex; align-items: center; justify-content: center; padding: 0; background: none; border: 1px solid transparent; border-radius: calc(6px * var(--r)); color: var(--muted); cursor: pointer; transition: color .2s, border-color .2s; }
+.stool:hover, .stool.on { color: var(--lav); border-color: var(--a35); }
+.stool svg { width: 14px; height: 14px; transition: transform .4s var(--ease); }
+.stool.on svg { transform: rotate(90deg); }
+
+/* Rückfrage-Dialog (z. B. Clean up) */
+.dcard { padding: 14px; gap: 10px; }
+.dcard h4 { margin: 0; font-size: calc(13px * var(--k)); font-weight: 500; }
+.dcard .row .ghost { flex: 1; }
+
+
+/* Einstellungen */
+.sethead { font-size: calc(11px * var(--k)); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin: 4px 0 10px; }
+.setgroup { display: flex; flex-direction: column; gap: 12px; margin-bottom: 16px; }
+.hair { height: 1px; background: var(--hair); margin: 4px 0 16px; }
+.themes { display: grid; grid-template-columns: repeat(auto-fill, minmax(calc(54px * var(--k)), 1fr)); gap: 6px; }
+.theme { min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 5px; padding: 7px 4px 5px; background: none; border: 1px solid var(--b08); border-radius: calc(8px * var(--r)); cursor: pointer; font-size: calc(10px * var(--k)); color: var(--soft); }
+.theme:hover { border-color: var(--a50); }
+.theme.on { border-color: var(--lav); color: var(--text); }
+.theme i { width: 20px; height: 20px; border-radius: 50%; border: 3px solid; display: block; }
+.credit { text-align: right; font-size: calc(11px * var(--k)); color: var(--muted); padding-top: 12px; }
+
+/* Befehlssuche (Strg/Cmd+K) */
+.search-layer { position: absolute; inset: 0; z-index: 20; background: var(--backdrop); opacity: 0; pointer-events: none; transition: opacity .2s; padding: 52px 12px 12px; }
+.search-layer.on { opacity: 1; pointer-events: auto; }
+.scard { background: var(--menu-bg); border: 1px solid var(--b08); border-radius: calc(10px * var(--r)); box-shadow: 0 16px 40px var(--shadow2); overflow: hidden; transform: scale(.96) translateY(-6px); transition: transform .3s var(--ease); max-height: 100%; display: flex; flex-direction: column; }
+.search-layer.on .scard { transform: none; }
+.sin { width: 100%; background: none; border: none; border-bottom: 1px solid var(--hair); color: var(--text); font: 400 calc(13px * var(--k)) var(--font); padding: 12px 14px; outline: none; }
+.sin::placeholder { color: var(--muted); }
+.slist { overflow-y: auto; padding: 6px; }
+.sitem { display: flex; align-items: center; gap: 10px; padding: 8px; border-radius: calc(6px * var(--r)); cursor: pointer; }
+.sitem .sn { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sitem .sg { color: var(--muted); font-size: calc(11px * var(--k)); flex: none; }
+.sitem.sel { background: var(--a12); }
+.snone { color: var(--muted); padding: 10px 8px; }
+.kbd { color: var(--muted); font-size: calc(11px * var(--k)); padding: 8px 14px; border-top: 1px solid var(--hair); }
+
+/* Toast mit Rückgängig */
+.toast { position: absolute; z-index: 30; left: 14px; right: 14px; bottom: 14px; margin: 0 auto; width: max-content; max-width: calc(100% - 28px); display: flex; align-items: center; gap: 12px; padding: 8px 12px; background: var(--toast-bg); border: 1px solid var(--b08); border-radius: calc(8px * var(--r)); box-shadow: 0 8px 24px var(--shadow2); opacity: 0; transform: translateY(8px); pointer-events: none; transition: opacity .2s, transform .3s var(--ease); }
+.toast.on { opacity: 1; transform: none; pointer-events: auto; }
+.toast .tt { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.toast button { display: none; flex: none; background: none; border: none; color: var(--lav); font-weight: 500; cursor: pointer; padding: 0; }
+.toast.act button { display: block; }
+
+/* Animationen reduzieren */
+.ak.calm *, .ak.calm *::after { transition: none !important; animation: none !important; }
+</style>
+</head>
+<body>
+<div class="frame" id="frame">
+<div class="ak" id="ak">
+  <div class="bgclip" aria-hidden="true"><div class="bgimg" id="bgimg"></div></div>
+  <div class="scrim" id="scrim" aria-hidden="true"></div>
+  <div class="wrap">
+    <header class="head">
+      <nav class="tabs" id="tabs" aria-label="Pages"><span class="ind" id="ind"></span></nav>
+      <span class="spacer"></span>
+      <span class="mark">
+        <svg class="logo" viewBox="0 0 64 64" aria-hidden="true">
+          <rect class="tl" x="4" y="4" width="25" height="25" rx="6"/><rect class="tl" x="35" y="4" width="25" height="25" rx="6"/>
+          <rect class="tl" x="4" y="35" width="25" height="25" rx="6"/><rect class="tl" x="35" y="35" width="25" height="25" rx="6"/>
+          <path d="M12 52C28 52 24 14 32 14S36 52 52 52" fill="none" stroke="currentColor" stroke-width="5.5" stroke-linecap="round"/>
+          <path d="M21 40H43" stroke="currentColor" stroke-opacity=".5" stroke-width="2.5" stroke-linecap="round"/>
+          <circle class="dt" cx="21" cy="40" r="4"/><circle class="dt" cx="43" cy="40" r="4"/>
+        </svg>
+        <span class="wm" id="wm">Antikit</span>
+      </span>
+      <button class="ib" id="search" title="Search (Ctrl+K)" aria-label="Search">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg>
+      </button>
+      <button class="ib gear" id="gear" title="Settings" aria-label="Settings">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M10.3 4.3c.4-1.8 3-1.8 3.4 0a1.7 1.7 0 0 0 2.6 1.1c1.5-.9 3.3.8 2.4 2.4a1.7 1.7 0 0 0 1 2.5c1.9.4 1.9 3 0 3.4a1.7 1.7 0 0 0-1 2.6c.9 1.5-.9 3.3-2.4 2.4a1.7 1.7 0 0 0-2.6 1c-.4 1.9-3 1.9-3.4 0a1.7 1.7 0 0 0-2.6-1c-1.5.9-3.3-.9-2.4-2.4a1.7 1.7 0 0 0-1-2.6c-1.8-.4-1.8-3 0-3.4a1.7 1.7 0 0 0 1-2.5c-.9-1.6.9-3.3 2.4-2.4 1 .6 2.3.1 2.6-1.1z"/><circle cx="12" cy="12" r="3"/></svg>
+      </button>
+    </header>
+    <div class="views" id="views"></div>
+  </div>
+
+  <div class="search-layer" id="slayer">
+    <div class="scard">
+      <input class="sin" id="sin" placeholder="Search tools…" spellcheck="false" aria-label="Search tools">
+      <div class="slist" id="slist"></div>
+      <div class="kbd">&#8593;&#8595; choose · Enter open · Esc close</div>
+    </div>
+  </div>
+  <div class="search-layer" id="dlg">
+    <div class="scard dcard">
+      <h4 id="dlgt">Camera Settings</h4>
+      <div class="hint" id="dlgx"></div>
+      <div class="row"><button class="ghost" id="dlgc">Cancel</button><button class="apply" id="dlgo" style="flex:1;min-height:32px"><span>OK</span></button></div>
+    </div>
+  </div>
+  <div class="pop" id="pop" role="dialog" aria-label="Solid color">
+    <div class="pophead">Solid color</div>
+    <div id="popp"></div>
+    <button class="apply" id="popok"><span>Create solid</span></button>
+  </div>
+  <div class="toast" id="toast" role="status"><span class="tt" id="ttext"></span><button id="tact">Undo</button></div>
+</div>
+</div>
+
+<script src="js/bridge.js"></script>
+<script>
+(function () {
+  "use strict";
+  var $ = function (id) { return document.getElementById(id); };
+  // Brücke zu AE (js/bridge.js); fehlt sie, läuft das Panel als reine Vorschau
+  var AE = window.AE || { isCEP: false, call: function () { return Promise.resolve({ ok: false, demo: true, msg: "Not inside After Effects" }); }, registerKeys: function () {} };
+  var ak = $("ak");
+
+  var ICON = {
+    layers: '<path d="M12 4l8 4-8 4-8-4z"/><path d="M4 12l8 4 8-4"/><path d="M4 16l8 4 8-4"/>',
+    gear: '<path d="M10.3 4.3c.4-1.8 3-1.8 3.4 0a1.7 1.7 0 0 0 2.6 1.1c1.5-.9 3.3.8 2.4 2.4a1.7 1.7 0 0 0 1 2.5c1.9.4 1.9 3 0 3.4a1.7 1.7 0 0 0-1 2.6c.9 1.5-.9 3.3-2.4 2.4a1.7 1.7 0 0 0-2.6 1c-.4 1.9-3 1.9-3.4 0a1.7 1.7 0 0 0-2.6-1c-1.5.9-3.3-.9-2.4-2.4a1.7 1.7 0 0 0-1-2.6c-1.8-.4-1.8-3 0-3.4a1.7 1.7 0 0 0 1-2.5c-.9-1.6.9-3.3 2.4-2.4 1 .6 2.3.1 2.6-1.1z"/><circle cx="12" cy="12" r="3"/>',
+    Text: '<path d="M5 6h14M12 6v13"/>', Solid: '<rect x="4" y="4" width="16" height="16" rx="2"/>',
+    Adjust: '<circle cx="12" cy="12" r="8"/><path d="M12 4v16"/>', Null: '<rect x="5" y="5" width="14" height="14" rx="1"/>',
+    Shape: '<path d="M12 4l8 15H4z"/>', Camera: '<rect x="3" y="7" width="13" height="10" rx="2"/><path d="M16 11l5-3v8l-5-3"/>',
+    Light: '<circle cx="12" cy="10" r="5"/><path d="M10 18h4M10.5 21h3"/>',
+    text: '<path d="M4 6h10M9 6v12"/><path d="M16 10h4M16 14h4M16 18h2.5"/>',
+    help: '<circle cx="12" cy="12" r="9"/><path d="M9.6 9.4a2.5 2.5 0 0 1 4.8.9c0 1.7-2.4 2.1-2.4 3.7"/><path d="M12 17.2v.1"/>'
+  };
+  function svg(id) { return '<svg viewBox="0 0 24 24" aria-hidden="true">' + ICON[id] + "</svg>"; }
+  // Icon nachzeichnen: Teile nacheinander wie ein Strich, gleiches Tempo überall, Gesamtdauer immer 480 ms
+  function drawIcon(t) {
+    if (ak.classList.contains("calm")) return;
+    var els = [].filter.call(t.querySelectorAll("svg *"), function (el) { return el.getTotalLength; });
+    var lens = els.map(function (el) { return el.getTotalLength(); }), total = lens.reduce(function (a, b) { return a + b; }, 0), D = 480, at = 0;
+    els.forEach(function (el, i) {
+      var L = lens[i], d = D * L / total;
+      el.style.strokeDasharray = L + " " + L;
+      el.animate([{ strokeDashoffset: L }, { strokeDashoffset: 0 }], { duration: d, delay: at, fill: "backwards", easing: els.length > 1 ? "linear" : "cubic-bezier(0.45,0,0.25,1)" });
+      at += d;
+    });
+  }
+  function esc(s) { return String(s).replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
+  // ---------- After Effects: Zustand (regelmäßig abgefragt) und Befehle ----------
+  // LIVE = was AE gerade zeigt: aktive Komp, Auswahl (für Create-Hinweis), Projektbaum (für Setup)
+  var LIVE = { comp: null, sel: { n: 0, layers: [], clip: null, dur: 0 }, tree: [], sig: null, fps: 30, ok: false }, LISTEN = [], polling = false;
+  function onLive(fn) { LISTEN.push(fn); }
+  function poll(force) {
+    if (!AE.isCEP || polling) return Promise.resolve();
+    polling = true;
+    return AE.call("state", { auto: true, sig: force ? null : LIVE.sig }).then(function (r) {
+      polling = false;
+      if (!r || !r.ok || r.none) return;
+      LIVE.ok = true; LIVE.comp = r.comp; LIVE.sel = r.sel || LIVE.sel; LIVE.fps = r.fps || 30;
+      if (r.tree) { LIVE.tree = r.tree; LIVE.sig = r.sig; }
+      if (r.done) { var d = r.done; toast(d.msg, d.ok ? function () { undoFn(d.undos); } : null); }   // Kamera/Licht nach AEs Dialog
+      else if (r.moved) toast(r.moved +(r.moved === 1 ? " new comp" : " new comps") + " → Compositions", undoFn);
+      LISTEN.forEach(function (fn) { try { fn(!!r.tree); } catch (e) { /* ein Abschnitt darf die anderen nicht stoppen */ } });
+    }, function () { polling = false; });
+  }
+  // für Tests über den Debug-Port (localhost:8099)
+  window.ANTIKIT = { live: LIVE, poll: poll, run: function (n, a) { return run(n, a); } };
+  function flash(b) { b.classList.remove("go", "done"); void b.offsetWidth; b.classList.add("go", "done"); setTimeout(function () { b.classList.remove("go", "done"); }, 700); }
+  // Befehl in AE ausführen; mode: "apply" = Lichtstreifen + ✓ Done, "flash" = nur Lichtstreifen, sonst kurzer Treffer
+  function run(name, args, btn, mode) {
+    if (!AE.isCEP) { if (btn) hit(btn); toast("Open Antikit inside After Effects (Window › Extensions › Antikit)"); return Promise.resolve(null); }
+    return AE.call(name, args || {}).then(function (r) {
+      if (r.ok && r.pending) { if (btn) hit(btn); toast(r.msg); return r; }   // AE-Dialog offen: Ergebnis kommt mit dem nächsten poll
+      if (r.ok && !r.same) {
+        if (btn && mode === "apply") applyFx(btn, r.msg, undoFn);
+        else { if (btn) { if (mode === "flash") flash(btn); else hit(btn); } toast(r.msg, undoFn); }
+      } else { if (btn) hit(btn); toast(r.msg); }
+      poll(true);
+      return r;
+    });
+  }
+
+  // ---------- Farben rechnen (wie Antik theme.js) ----------
+  var HEXRE = /^#[0-9A-F]{6}$/i;
+  function valid(h) { return typeof h === "string" && HEXRE.test(h) ? h.toUpperCase() : null; }
+  function rgbA(h) { return [1, 3, 5].map(function (i) { return parseInt(h.substr(i, 2), 16); }); }
+  function toHex(c) { return "#" + c.map(function (v) { v = Math.max(0, Math.min(255, Math.round(v))); return (v < 16 ? "0" : "") + v.toString(16); }).join("").toUpperCase(); }
+  function mixH(a, b, t) { var x = rgbA(a), y = rgbA(b); return toHex(x.map(function (v, i) { return v + (y[i] - v) * t; })); }
+  function rgbaH(h, a) { return "rgba(" + rgbA(h).join(",") + "," + a + ")"; }
+  function lum(h) { var c = rgbA(h).map(function (v) { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }); return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]; }
+  function toHsv(h) {
+    var c = rgbA(h).map(function (v) { return v / 255; }), mx = Math.max.apply(null, c), mn = Math.min.apply(null, c), d = mx - mn, H = 0;
+    if (d) H = mx === c[0] ? ((c[1] - c[2]) / d) % 6 : mx === c[1] ? (c[2] - c[0]) / d + 2 : (c[0] - c[1]) / d + 4;
+    return { h: (H * 60 + 360) % 360, s: mx ? d / mx : 0, v: mx };
+  }
+  function fromHsv(H, S, V) { var f = function (n) { var k = (n + H / 60) % 6; return V - V * S * Math.max(0, Math.min(k, 4 - k, 1)); }; return toHex([f(5) * 255, f(3) * 255, f(1) * 255]); }
+
+  // ---------- Gespeicherte Einstellungen (im echten Panel: settings.json im Benutzerordner) ----------
+  var LABELS = [["Red", "#B53838"], ["Yellow", "#E4D84C"], ["Aqua", "#A9CBC7"], ["Pink", "#E5BCC9"], ["Lavender", "#A9A9CA"], ["Peach", "#E7C19E"],
+    ["Sea Foam", "#B3C7B3"], ["Blue", "#677DE0"], ["Green", "#4AA44C"], ["Purple", "#8E2C9A"], ["Orange", "#E8920D"], ["Brown", "#7F452A"],
+    ["Fuchsia", "#F46DD6"], ["Cyan", "#3DA2A5"], ["Sandstone", "#A89677"], ["Dark Green", "#1E401E"]];
+  function defLabels() { return LABELS.map(function (l, i) { return { n: i + 1, name: l[0], color: l[1] }; }); }
+  var DEF = { accent: "#B6A6F0", bgc: "#18181B", txt: "", srf: "", k: 100, r: 100, op: 60, bl: 12, bgId: null, wm: "Antikit", wmOn: true, calm: false, hidden: [], solid: "#FFFFFF", labels: null, noLabel: false, layout: null, lockLayout: false, nopv: [], lbSync: false, sizes: {}, grow: {} };
+  var ST = {};
+  (function () {
+    var s = null; try { s = JSON.parse(localStorage.getItem("antikit.settings")); } catch (e) { s = null; }
+    Object.keys(DEF).forEach(function (k) { ST[k] = s && s[k] !== undefined ? s[k] : DEF[k]; });
+    if (!ST.labels) ST.labels = defLabels();
+    ST.hidden = (ST.hidden || []).slice();
+    ST.wm = "Antikit";   // Name entschieden (E-015): die frühere Wahl ANTIKIT/Antikit entfällt
+    if (!ST.sizes || typeof ST.sizes !== "object") ST.sizes = {};
+    if (!ST.grow || typeof ST.grow !== "object") ST.grow = {};
+    // alter Sammelschalter "previews: false" = alle Vorschauen aus
+    ST.nopv = s && s.previews === false && !s.nopv ? ["setup", "text"] : (ST.nopv || []).slice();
+    delete ST.previews;
+  })();
+  function save() { try { localStorage.setItem("antikit.settings", JSON.stringify(ST)); } catch (e) { /* Vorschau ohne Speicher */ } }
+
+  // ---------- Bausteine ----------
+  function seg(id, opts, on) { return '<div class="seg" id="' + id + '">' + opts.map(function (o, i) { return '<button class="ghost' + (i === (on || 0) ? " on" : "") + '" data-i="' + i + '">' + o + "</button>"; }).join("") + "</div>"; }
+  function segL(id, label, opts, on) { return '<div><div class="slhead" style="margin-bottom:6px"><span>' + label + "</span></div>" + seg(id, opts, on) + "</div>"; }
+  function segVal(id) { var b = $(id).querySelector(".ghost.on"); return b ? +b.dataset.i : 0; }
+  function slider(id, label, v, unit, mn, mx) { return '<div><div class="slhead"><span>' + label + '</span><span class="v"></span></div><div class="sl" id="' + id + '" tabindex="0" role="slider" data-v="' + v + '" data-min="' + mn + '" data-max="' + mx + '" data-u="' + unit + '"><div class="tr"></div><div class="fi"></div><div class="th"></div></div></div>'; }
+  function sw(id, label, on, small) { return '<div class="setrow"><span>' + label + (small ? "<small>" + small + "</small>" : "") + '</span><button class="sw' + (on ? " on" : "") + '" id="' + id + '" role="switch"></button></div>'; }
+  function hit(el) { el.classList.remove("hit"); void el.offsetWidth; el.classList.add("hit"); }
+  // Undo im Toast = ein Strg+Z in After Effects
+  function undoFn(n) { AE.call("undo", { n: typeof n === "number" ? n : 1 }).then(function () { toast("Undone"); poll(true); }); }
+
+  // Farb-Editor wie Antik: Vorschläge, Farbfeld (Sättigung/Helligkeit), Farbton-Leiste, Hex-Feld, optional "Auto"
+  function makePicker(o) {
+    var el = document.createElement("div"); el.className = "cedit";
+    el.innerHTML = (o.chips ? '<div class="cchips">' + o.chips.map(function (c) { return '<button class="cchip" data-c="' + c + '" title="' + c + '" style="background:' + c + '"></button>'; }).join("") + "</div>" : "") +
+      '<div class="sv"><i></i></div><div class="hue"><i></i></div><div class="hexrow"><span class="hexdot"></span><input class="hexin" maxlength="7" spellcheck="false" aria-label="Hex color">' +
+      (o.auto ? '<button class="ghost cauto">Auto</button>' : "") + "</div>";
+    var cur = valid(o.value) || "#808080", hsv = toHsv(cur), sv = el.querySelector(".sv"), hue = el.querySelector(".hue"), hexin = el.querySelector(".hexin");
+    function paint() {
+      sv.style.backgroundColor = fromHsv(hsv.h, 1, 1);
+      var k = sv.querySelector("i"); k.style.left = hsv.s * 100 + "%"; k.style.top = (1 - hsv.v) * 100 + "%"; k.style.background = cur;
+      hue.querySelector("i").style.left = hsv.h / 360 * 100 + "%";
+      el.querySelector(".hexdot").style.background = cur;
+      if (document.activeElement !== hexin) hexin.value = cur;
+    }
+    function emit(c) { cur = c; paint(); o.onChange(c); }
+    function drag(t, fn) {
+      var on = false;
+      function at(e) { var r = t.getBoundingClientRect(); fn(Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)), Math.max(0, Math.min(1, (e.clientY - r.top) / r.height))); }
+      t.addEventListener("pointerdown", function (e) { on = true; t.setPointerCapture(e.pointerId); at(e); e.preventDefault(); });
+      t.addEventListener("pointermove", function (e) { if (on) at(e); });
+      t.addEventListener("pointerup", function () { on = false; });
+    }
+    drag(sv, function (x, y) { hsv.s = x; hsv.v = 1 - y; emit(fromHsv(hsv.h, hsv.s, hsv.v)); });
+    drag(hue, function (x) { hsv.h = Math.min(359.9, x * 360); emit(fromHsv(hsv.h, hsv.s, hsv.v)); });
+    hexin.addEventListener("input", function () { var v = hexin.value.trim(); if (v[0] !== "#") v = "#" + v; if (valid(v)) { hsv = toHsv(valid(v)); emit(valid(v)); } });
+    hexin.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === "Escape") hexin.blur(); e.stopPropagation(); });
+    el.querySelectorAll(".cchip").forEach(function (b) { b.onclick = function () { hsv = toHsv(b.dataset.c); emit(b.dataset.c); }; });
+    var au = el.querySelector(".cauto"); if (au) au.onclick = function () { o.onChange(""); };
+    paint();
+    return { el: el, set: function (c) { if (valid(c)) { cur = valid(c); hsv = toHsv(cur); } paint(); } };
+  }
+  // Zeile mit Farbfeld; Klick klappt den Farb-Editor darunter auf (immer nur einer offen)
+  var openRow = null;
+  function colorRow(o) {
+    var w = document.createElement("div"); w.className = "cwrap";
+    w.innerHTML = '<div class="crow' + (o.cls ? " " + o.cls : "") + '">' + (o.lead || '<span class="ctext">' + o.label + (o.small ? "<small>" + o.small + "</small>" : "") + "</span>") +
+      '<button class="swatch" aria-label="Change color"><i></i><b></b></button>' + (o.tail || "") + "</div>";
+    var btn = w.querySelector(".swatch"), api = {};
+    var p = makePicker({ value: o.shown(), chips: o.chips, auto: o.auto, onChange: function (c) { o.set(c); paint(); if (!c) p.set(o.shown()); } });
+    w.appendChild(p.el);
+    function paint() { var v = o.shown(); btn.querySelector("i").style.background = v; btn.querySelector("b").textContent = o.auto && !o.get() ? "Auto" : v; }
+    api.close = function () { p.el.classList.remove("on"); btn.classList.remove("on"); if (openRow === api) openRow = null; };
+    api.open = function () { if (openRow && openRow !== api) openRow.close(); p.set(o.shown()); p.el.classList.add("on"); btn.classList.add("on"); openRow = api; };
+    btn.onclick = function () { if (p.el.classList.contains("on")) api.close(); else api.open(); };
+    paint(); w.api = api; return w;
+  }
+
+  // ---------- Aussehen anwenden (vereinfacht nach Antik theme.js vars()) ----------
+  function look() {
+    var bg = valid(ST.bgc) || DEF.bgc, acc = valid(ST.accent) || DEF.accent, light = lum(bg) > 0.4, ink = light ? "#000000" : "#FFFFFF";
+    var text = valid(ST.txt) || (light ? "#1D1C1A" : "#ECE8E1"), srf = valid(ST.srf) || mixH(bg, ink, light ? 0.08 : 0.078);
+    return { accent: acc, bgc: bg, txt: text, srf: srf, light: light, ink: ink };
+  }
+  function applyLook() {
+    var t = look(), bg = t.bgc, acc = t.accent, ink = t.ink, text = t.txt, raised = t.srf, b = t.light ? 1.6 : 1;
+    var surface = valid(ST.srf) ? mixH(bg, raised, 0.45) : mixH(bg, ink, t.light ? 0.035 : 0.033);
+    var v = {
+      "--bg": bg, "--surface": surface, "--raised": raised,
+      "--card-a": rgbaH(valid(ST.srf) ? mixH(surface, raised, 0.4) : mixH(bg, ink, 0.062), 0.86), "--card-b": rgbaH(surface, 0.82),
+      "--tile": rgbaH(raised, 0.75), "--btn": rgbaH(raised, 0.8), "--menu-bg": rgbaH(surface, 0.98), "--toast-bg": rgbaH(raised, 0.97),
+      "--hair": rgbaH(ink, 0.07 * b), "--b06": rgbaH(ink, 0.06 * b), "--b08": rgbaH(ink, 0.08 * b), "--gridc": rgbaH(ink, 0.05 * b),
+      "--text": text, "--soft": mixH(text, bg, 0.34), "--muted": mixH(text, bg, 0.45), "--crv": text,
+      "--lav": acc, "--lav-hover": mixH(acc, t.light ? "#000000" : "#FFFFFF", t.light ? 0.18 : 0.32), "--on-lav": lum(acc) > 0.36 ? mixH(acc, "#000000", 0.84) : "#FFFFFF",
+      "--lav-glow": rgbaH(acc, 0.35), "--a00": rgbaH(acc, 0), "--a12": rgbaH(acc, 0.12), "--a18": rgbaH(acc, 0.18), "--a35": rgbaH(acc, 0.35), "--a50": rgbaH(acc, 0.5),
+      "--scrim": rgbaH(bg, 0.5), "--backdrop": rgbaH(mixH(bg, "#000000", 0.33), 0.6),
+      "--shadow": t.light ? "rgba(0,0,0,.12)" : "rgba(0,0,0,.3)", "--shadow2": t.light ? "rgba(0,0,0,.18)" : "rgba(0,0,0,.45)",
+      "--k": ST.k / 100, "--r": ST.r / 100
+    };
+    Object.keys(v).forEach(function (k) { ak.style.setProperty(k, v[k]); });
+  }
+
+  // ---------- Seiten und Abschnitte (wie Nothi: Icon-Tabs oben, Abschnitte mit Versal-Überschriften) ----------
+  var PAGES = [
+    { id: "layers", name: "Layers", sections: [
+      { id: "setup", name: "Setup", sys: "Projekt-Setup", keys: "setup project folders folder structure organize sort scenes visuals audio sound design compositions clean cleanup purge unused delete reduce remove precomp decomp precompose unprecompose rename name",
+        html: function () {
+          var I = {
+            fold: '<path d="M3 7.5V18a1.5 1.5 0 0 0 1.5 1.5h15A1.5 1.5 0 0 0 21 18V9a1.5 1.5 0 0 0-1.5-1.5h-7.2L10.5 5h-6A1.5 1.5 0 0 0 3 6.5z"/><path d="M12 11v5M9.5 13.5h5"/>',
+            trash: '<path d="M4 7h16M9 7V4.5h6V7M6.5 7l1 12.5h9L17.5 7"/><path d="M10 11v5M14 11v5"/>',
+            pre: '<rect x="3" y="3" width="11" height="11" rx="1.5"/><rect x="10" y="10" width="11" height="11" rx="1.5"/>',
+            dec: '<rect x="3" y="3" width="8" height="8" rx="1.5"/><rect x="13" y="13" width="8" height="8" rx="1.5"/><path d="M14 7h3v3M10 17H7v-3"/>',
+            ren: '<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/>'
+          };
+          function ic(k) { return '<svg viewBox="0 0 24 24" aria-hidden="true">' + I[k] + "</svg>"; }
+          return '<div class="stack"><div class="card ptree pv" id="ptree" aria-label="Project"></div>' +
+            '<div class="setbtns"><button class="apply" id="stfold" title="Creates Scenes › Visuals, Audio › Sound Design and Compositions">' + ic("fold") + "<span>Folders</span></button>" +
+            '<button class="ghost warn" id="stclean" title="Deletes everything the timeline does not use">' + ic("trash") + "<span>Clean up</span></button></div>" +
+            '<div class="tools3"><button class="ghost" id="stpre" title="Selected layers into a new comp">' + ic("pre") + "<span>Precomp</span></button>" +
+            '<button class="ghost" id="stdec" title="Unpack the selected precomp into this comp">' + ic("dec") + "<span>Decomp</span></button>" +
+            '<button class="ghost" id="stren" title="Rename the selected layers">' + ic("ren") + "<span>Rename</span></button></div>" +
+            '<div class="rnrow" id="strn"><input class="hexin" id="strnin" maxlength="40" spellcheck="false" placeholder="New name – empty = by type" aria-label="New layer name"><button class="ghost on" id="strnok">Apply</button></div>' + "</div>";
+        },
+        init: function () {
+          // Simuliertes Projektfenster: t = dir/comp/vid/img/aud/sol, p = Ordner-id (0 = oben), use = von der Timeline (Main Comp) benutzt
+          var TI = {
+            dir: '<path d="M3 7.5V18a1.5 1.5 0 0 0 1.5 1.5h15A1.5 1.5 0 0 0 21 18V9a1.5 1.5 0 0 0-1.5-1.5h-7.2L10.5 5h-6A1.5 1.5 0 0 0 3 6.5z"/>',
+            comp: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 9.5h18"/>',
+            vid: '<rect x="3" y="6" width="13" height="12" rx="2"/><path d="M16 10l5-3v10l-5-3"/>',
+            img: '<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-9 9"/>',
+            aud: '<path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/>',
+            sol: '<rect x="4" y="4" width="16" height="16" rx="2"/><path d="M4 14l16-6"/>'
+          };
+          // Echtes Projektfenster aus AE (LIVE.tree): id, n = Name, t = Typ, p = Ordner-id (0 = oben), use = von der aktiven Komp benutzt, live = die aktive Komp
+          var known = null;
+          function kids(p) { return LIVE.tree.filter(function (x) { return x.p === p; }).sort(function (a, b) { return (a.t === "dir" ? 0 : 1) - (b.t === "dir" ? 0 : 1) || a.n.localeCompare(b.n); }); }
+          function draw(fresh) {
+            var h = "";
+            (function walk(p, d) {
+              kids(p).forEach(function (x) {
+                var tg = x.live ? '<span class="tg live">in timeline</span>' : x.t !== "dir" && !x.use && LIVE.comp ? '<span class="tg">unused</span>' : "";
+                h += '<div class="pr ' + x.t + (x.t !== "dir" && !x.use && LIVE.comp ? " unused" : "") + (fresh.indexOf(x.id) >= 0 ? " new" : "") + '" data-id="' + x.id + '" style="padding-left:' + (6 + d * 16) + 'px"><svg viewBox="0 0 24 24" aria-hidden="true">' + TI[x.t] + '</svg><span class="nm">' + esc(x.n) + "</span>" + tg + "</div>";
+                if (x.t === "dir" && d < 12) walk(x.id, d + 1);
+              });
+            })(0, 0);
+            $("ptree").innerHTML = h || '<div class="hint" style="padding:6px">' + (LIVE.ok ? "Empty project" : "Waiting for After Effects…") + "</div>";
+            if (ak.classList.contains("calm")) $("ptree").querySelectorAll(".new").forEach(function (r) { r.classList.remove("new"); });
+          }
+          function refresh(changed) {
+            if (!changed && known) return;
+            var ids = LIVE.tree.map(function (x) { return x.id; }), fresh = known ? ids.filter(function (id) { return known.indexOf(id) < 0; }) : [];
+            known = ids; draw(fresh);
+          }
+          onLive(refresh);
+
+          // Precomp/Decomp/Rename untereinander, sobald die Zeile schmaler als ~285 px ist
+          // (gemessen am Abschnitt selbst: er kann auch halb breit neben einem anderen stehen)
+          var t3 = document.querySelector("#stpre").parentNode;
+          if (window.ResizeObserver) new ResizeObserver(function (es) { t3.classList.toggle("narrow", es[0].contentRect.width < 285); }).observe(t3);
+
+          // Folders: Scenes › Visuals, Audio › Sound Design, Compositions – vorhandene werden wiederverwendet; alle Komps wandern in Compositions
+          $("stfold").onclick = function () { run("folders", {}, this, "flash"); };
+
+          // Clean up: erst in AE zählen, dann Rückfrage mit Zählung, dann löschen (ein Undo holt alles zurück)
+          $("stclean").onclick = function () {
+            var b = this;
+            if (!AE.isCEP) { run("cleanCount", {}, b); return; }
+            AE.call("cleanCount").then(function (r) {
+              if (!r.ok) { hit(b); toast(r.msg); return; }
+              if (!r.n) { hit(b); toast("Nothing unused – project is clean"); return; }
+              askDlg("Clean up project", "Deletes everything the timeline of <b>" + esc(r.comp) + "</b> does not use: <b>" + esc(r.msg) + "</b>. Your setup folders stay. One Undo in After Effects brings it all back.", "Delete " + r.n, function () {
+                var rows = $("ptree").querySelectorAll(".pr.unused"); rows.forEach(function (x) { x.classList.add("gone"); });
+                run("clean", {}, b, "flash");
+              });
+            });
+          };
+
+          // Precomp: neue Komp landet immer in Compositions, sofern der Ordner existiert (Auto-sort ohne Schalter, Nutzerwunsch 2026-12-06)
+          $("stpre").onclick = function () { run("precomp", { auto: true }, this); };
+          // Decomp: Inhalt der Precomp zurück in die Komp
+          $("stdec").onclick = function () { run("decomp", {}, this); };
+          // Rename: Eingabezeile; leer = nach Typ benennen (Text nach Inhalt, Solid nach Farbe …)
+          $("stren").onclick = function () { var on = !$("strn").classList.contains("on"); $("strn").classList.toggle("on", on); this.classList.toggle("on", on); if (on) $("strnin").focus(); };
+          function rename() {
+            run("rename", { name: $("strnin").value.trim() }, $("strnok"));
+            $("strnin").value = ""; $("strn").classList.remove("on"); $("stren").classList.remove("on");
+          }
+          $("strnok").onclick = rename;
+          $("strnin").onkeydown = function (e) { e.stopPropagation(); if (e.key === "Enter") rename(); if (e.key === "Escape") { $("strn").classList.remove("on"); $("stren").classList.remove("on"); } };
+          refresh(true);
+        } },
+      { id: "create", name: "Create", sys: "Easy Layers", keys: "easy layers new text solid color adjustment null shape camera light parent",
+        html: function () {
+          var TIP = { Text: 'Text layer with placeholder "Text"', Solid: "Solid – pick a color (Alt: last color)", Adjust: "Adjustment layer", Null: "Null – parents the selected layers (Alt: without parenting)",
+            Shape: "Empty shape layer", Camera: "Opens After Effects' Camera Settings", Light: "Opens After Effects' Light Settings" };
+          return '<div class="stack"><div class="grid">' + ["Text", "Solid", "Adjust", "Null", "Shape", "Camera", "Light"].map(function (n) {
+            return '<div class="tile" tabindex="0" data-mk="' + n + '" title="' + TIP[n] + '">' + svg(n) + '<div class="nm">' + n + "</div></div>";
+          }).join("") + "</div></div>";
+        },
+        init: function (r) {
+          r.querySelectorAll("[data-mk]").forEach(function (t) {
+            t.addEventListener("mouseenter", function () { drawIcon(t); });
+            t.addEventListener("focus", function () { drawIcon(t); });
+            t.onclick = function (e) {
+              var n = t.dataset.mk;
+              if (n === "Solid") { if (e.altKey) run("create", { kind: "Solid", color: ST.solid }, t); else if ($("pop").classList.contains("on")) closePop(); else openPop(t); return; }
+              // Kamera/Licht: AE öffnet seinen eigenen Einstellungsdialog (per scheduleTask), Alt = ohne Dialog
+              run("create", { kind: n, alt: e.altKey }, t);
+            };
+          });
+        } },
+      { id: "align", name: "Align", sys: "Ausrichten", keys: "align anchor point center",
+        html: function () {
+          var d = ""; for (var i = 0; i < 9; i++) d += '<button data-p="' + i + '"><i></i></button>';
+          return '<div class="stack">' + seg("almode", ["Align", "Anchor"]) +
+            '<div class="card pad" id="pad"><div class="pfr"></div><div class="pbox" id="pbox"><span class="anc" id="anc"></span></div>' +
+            '<div class="dots" id="dots">' + d + '</div></div>' + "</div>";
+        },
+        init: function () {
+          var pad = $("pad"), box = $("pbox"), anc = $("anc"), last = 4, ap = 4;
+          var POS = ["top left", "top", "top right", "left", "center", "right", "bottom left", "bottom", "bottom right"];
+          // Box (28 % groß) sitzt mit 5 % Rand im Feld; ihre Mitte liegt genau auf dem Punkt: 19 / 50 / 81 %
+          // Anchor: die Ebene wird groß gezeigt (58 × 66 %), die Punkte sitzen auf ihren Ecken, Kantenmitten und der Mitte
+          var C = [19, 50, 81], AX = [21, 50, 79], AY = [17, 50, 83];
+          function place() {
+            var mode = segVal("almode"), PX = mode === 1 ? AX : C, PY = mode === 1 ? AY : C;
+            pad.className = "card pad " + ["m-align", "m-anchor"][mode];
+            if (mode === 0) { box.style.width = box.style.height = "28%"; box.style.left = (C[last % 3] - 14) + "%"; box.style.top = (C[Math.floor(last / 3)] - 14) + "%"; }
+            else { box.style.width = "58%"; box.style.height = "66%"; box.style.left = "21%"; box.style.top = "17%"; }
+            anc.style.left = (ap % 3) * 50 + "%"; anc.style.top = Math.floor(ap / 3) * 50 + "%";
+            $("dots").querySelectorAll("button").forEach(function (b) {
+              var p = +b.dataset.p; b.style.left = PX[p % 3] + "%"; b.style.top = PY[Math.floor(p / 3)] + "%";
+              b.classList.toggle("on", p === (mode === 1 ? ap : last));
+            });
+          }
+          $("dots").querySelectorAll("button").forEach(function (b) {
+            b.onclick = function () {
+              var p = +b.dataset.p, anchor = segVal("almode") === 1;
+              if (anchor) ap = p; else last = p; place();
+              run("align", { p: p, mode: anchor ? "anchor" : "align" }, b);
+            };
+          });
+          $("almode").addEventListener("click", function () { setTimeout(place, 0); });
+          place();
+        } },
+      { id: "labels", name: "Labels", sys: "Labels", keys: "labels label color colour",
+        tool: { id: "lbgear", title: "Edit colors", icon: "gear" },
+        html: function () { return '<div class="swatches" id="sws"></div><div class="lbed" id="lbed" style="display:none"></div>'; },
+        init: function () {
+          // Jede Farbe = ein AE-Label-Platz (n = 1–16) mit eigenem Namen und eigener Farbe.
+          // Änderungen gehen direkt in AEs Label-Voreinstellungen (labelsWrite). Beim Start und wenn man zurück ins Panel kommt,
+          // ist AE maßgeblich (labelsRead). Nur beim allerersten Start dieser Fassung gehen die in ANTIKIT gewählten Farben nach AE (ST.lbSync).
+          var pushT = null;
+          function pushAE(now) {
+            if (!AE.isCEP) return;
+            clearTimeout(pushT);
+            pushT = setTimeout(function () {
+              pushT = null;
+              AE.call("labelsWrite", { list: ST.labels.map(function (l) { return { n: l.n, color: l.color, name: l.name }; }) }).then(function (r) { if (!r.ok) toast(r.msg); });
+            }, now ? 0 : 450);
+          }
+          function syncAE() {
+            if (!AE.isCEP || pushT || $("lbed").style.display !== "none") return;   // nicht während man gerade Farben einstellt
+            if (!ST.lbSync) { ST.lbSync = true; save(); pushAE(true); return; }
+            AE.call("labelsRead").then(function (r) {
+              if (!r.ok || !r.list) return;
+              var ch = false;
+              ST.labels.forEach(function (l) {
+                r.list.forEach(function (x) { if (x.n === l.n && (x.color !== l.color || (x.name && x.name !== l.name))) { l.color = x.color; if (x.name) l.name = x.name; ch = true; } });
+              });
+              if (ch) { save(); sws(); }
+            });
+          }
+          function sws() {
+            var h = ST.labels.map(function (l, i) { return '<button class="swc" data-i="' + i + '" title="' + esc(l.name) + '" style="background:' + l.color + '"></button>'; }).join("");
+            if (ST.noLabel) h += '<button class="swc none" data-i="-1" title="No label"></button>';
+            $("sws").innerHTML = h || '<div class="hint" style="grid-column:1/-1">No colors – click the gear to add some.</div>';
+            $("sws").querySelectorAll(".swc").forEach(function (b) {
+              b.onclick = function () { var i = +b.dataset.i; run("label", i < 0 ? { n: 0 } : { n: ST.labels[i].n, name: ST.labels[i].name }, b); };
+            });
+          }
+          function editor() {
+            var ed = $("lbed");
+            ed.innerHTML = '<div class="hint">Your own colors: click a color field to change it, type a name. Each color uses one of the 16 label slots of After Effects. Changes go straight into the label colors of After Effects (Edit › Preferences › Labels).</div>';
+            ST.labels.forEach(function (l) {
+              var row = colorRow({ cls: "lrow", lead: '<input class="lname" value="' + esc(l.name) + '" maxlength="24" spellcheck="false" aria-label="Color name">',
+                tail: '<button class="lx" title="Remove color" aria-label="Remove color">&times;</button>',
+                chips: LABELS.map(function (x) { return x[1]; }),
+                get: function () { return l.color; }, shown: function () { return l.color; }, set: function (c) { l.color = c; save(); sws(); pushAE(); } });
+              var nm = row.querySelector(".lname");
+              nm.oninput = function () { l.name = nm.value.trim() || "Label " + l.n; save(); sws(); pushAE(); };
+              nm.onkeydown = function (e) { e.stopPropagation(); };
+              row.querySelector(".lx").onclick = function () { ST.labels.splice(ST.labels.indexOf(l), 1); save(); sws(); editor(); };
+              ed.appendChild(row);
+            });
+            var used = ST.labels.map(function (l) { return l.n; }), free = [], n;
+            for (n = 1; n <= 16; n++) if (used.indexOf(n) < 0) free.push(n);
+            var bottom = document.createElement("div"); bottom.className = "stack";
+            bottom.innerHTML = '<div class="btns"><button class="ghost" id="lbadd"' + (free.length ? "" : ' disabled title="All 16 label slots are in use"') + '>+ Add color</button></div>' +
+              sw("lbnone", "“No label” button", ST.noLabel, "Removes the color from a layer") +
+              '<div class="btns"><button class="ghost" id="lbreset">Reset</button><button class="ghost on" id="lbdone">Done</button></div>';
+            ed.appendChild(bottom);
+            $("lbadd").onclick = function () {
+              var k = free[0]; ST.labels.push({ n: k, name: LABELS[k - 1][0], color: LABELS[k - 1][1] }); save(); sws(); editor(); pushAE();
+              var rows = ed.querySelectorAll(".cwrap"); rows[rows.length - 1].api.open();
+            };
+            $("lbnone").onclick = function () { this.classList.toggle("on"); ST.noLabel = this.classList.contains("on"); save(); sws(); };
+            $("lbreset").onclick = function () { ST.labels = defLabels(); ST.noLabel = false; save(); sws(); editor(); pushAE(true); toast(AE.isCEP ? "Label colors reset – also in After Effects" : "Label colors reset"); };
+            $("lbdone").onclick = function () { edit(false); };
+          }
+          function edit(on) { $("lbed").style.display = on ? "flex" : "none"; $("sws").style.display = on ? "none" : ""; $("lbgear").classList.toggle("on", on); if (on) editor(); }
+          $("lbgear").onclick = function (e) { e.stopPropagation(); $("sec-labels").classList.remove("closed"); edit($("lbed").style.display === "none"); };
+          sws(); syncAE(); window.addEventListener("focus", syncAE);
+        } }
+    ] },
+    { id: "text", name: "Text", sections: [
+      { id: "text", name: "Split & Merge", sys: "Text teilen und zusammenfügen", keys: "text split merge explode break apart combine join words letters characters",
+        tool: { id: "txhelpb", title: "How it works", icon: "help" },
+        html: function () {
+          // Beispiel-Textebene: 2 Absätze, der erste ist Absatztext und bricht auf 2 Zeilen um; gemischte Stile pro Wort
+          var LINES = [{ p: 0, w: ["Make", "it"] }, { p: 0, w: ["move"] }, { p: 1, w: ["fast", "now"] }], STY = { move: "tx-i", fast: "tx-l" }, t = "", p = -1;
+          LINES.forEach(function (ln, li) {
+            if (ln.p !== p) { if (p >= 0) t += "</div>"; p = ln.p; t += '<div class="tpa">'; }
+            t += '<div class="tli">' + ln.w.map(function (w) { return '<span class="twd ' + (STY[w] || "") + '">' + w.split("").map(function (c) { return '<span class="tch">' + c + "</span>"; }).join("") + "</span>"; }).join("") + "</div>";
+          });
+          t += "</div>";
+          return '<div class="stack"><div class="txhelp" id="txhelp">' +
+            '<div class="hint"><b>Split</b> turns the selected text layer into one layer per word or letter. Every piece keeps its look (mixed fonts, sizes, colors, tracking, leading, paragraph text), its effects, masks, expressions and keyframes. Each new layer is named after its text, its anchor point sits on its own baseline.</div>' +
+            '<div class="hint"><b>Animation stays the same:</b> text animators keep running across the pieces in the same order and timing. If the layer has position, scale or rotation keys, they move onto a “Controller” null and all pieces follow it.</div>' +
+            '<div class="hint"><b>Merge</b> puts the selected text layers back into one editable text layer, in reading order. Font, size, color and position stay. One Undo takes back the whole step.</div>' +
+            '<div class="hint">Split needs After Effects 24.3 or newer, Merge 25.1 or newer. Text on a path, per-character 3D and vertical text can’t be split.</div></div>' +
+            '<div class="card txc pv"><div class="txstage" id="txstage"><div class="txs" id="txs">' + t + '</div></div><div class="txls" id="txls"></div></div>' +
+            segL("txmode", "Split into", ["Words", "Letters"], 0) +
+            sw("txdel", "Delete original", true, "Off: the original stays in the comp, hidden") +
+            '<div class="row seqbtns"><button class="apply" id="txsplit"><span>Split</span></button><button class="ghost" id="txmerge">Merge</button></div>' + "</div>";
+        },
+        init: function () {
+          // Zustand der simulierten Komp: mode = null (eine Textebene) oder 0 = Wörter, 1 = Buchstaben (zerlegt); ctrl = Controller-Null; ghost = Original versteckt behalten
+          // Lines/Paragraphs hat der Nutzer gestrichen (2026-12-06); im AE-Teil heißt Wörter by 1, Buchstaben by 2
+          var S = { mode: null, ctrl: false, ghost: false, merged: false }, hist = [];
+          var SEL = [".twd", ".tch"], CLS = ["by-w", "by-l"];
+          var FULL = "Make it move fast now", KEY = '<b class="kf">◆ ◆</b>';
+          function nameOf(el) { var w = [].map.call(el.querySelectorAll(".twd"), function (x) { return x.textContent; }); return w.length ? w.join(" ") : el.textContent; }
+          function pieces() { return S.mode === null ? [] : [].slice.call($("txs").querySelectorAll(SEL[S.mode])); }
+          function row(n, ty, nm, tg, cls, pi) { return '<div class="txr' + (cls ? " " + cls : "") + '"' + (pi === undefined ? "" : ' data-i="' + pi + '"') + '><span class="n">' + n + '</span><span class="ty">' + ty + '</span><span class="nm">' + esc(nm) + '</span><span class="tg">' + (tg || "") + "</span></div>"; }
+          function draw(fx) {
+            var txs = $("txs"), calm = ak.classList.contains("calm");
+            txs.querySelectorAll(".pc").forEach(function (e) { e.classList.remove("pc"); });
+            txs.classList.toggle("pc", S.mode === null);
+            txs.classList.remove("split", "by-w", "by-l");
+            if (S.mode !== null) txs.classList.add("split", CLS[S.mode]);
+            var ps = pieces(); ps.forEach(function (e) { e.classList.add("pc"); });
+            txs.querySelectorAll(".pk").forEach(function (e) { e.classList.remove("pk"); });
+            if (S.mode === null) txs.querySelectorAll(SEL[segVal("txmode")]).forEach(function (e) { e.classList.add("pk"); });
+            if (fx && !calm) {
+              if (ps.length) ps.forEach(function (e, i) { e.animate([{ transform: "translateY(-5px)", opacity: 0.25 }, { transform: "none", opacity: 1 }], { duration: 380, delay: Math.min(i * 26, 420), easing: "cubic-bezier(.2,.8,.2,1)", fill: "backwards" }); });
+              else txs.animate([{ transform: "scale(.94)", opacity: 0.4 }, { transform: "none", opacity: 1 }], { duration: 340, easing: "cubic-bezier(.2,.8,.2,1)" });
+            }
+            var rows = [], n = 1, i;
+            if (S.mode === null) rows.push(row(n++, "T", FULL, KEY, "", 0));
+            else {
+              if (S.ctrl) rows.push(row(n++, "▢", "Controller", KEY, "nul"));
+              var show = ps.length > 6 ? 5 : ps.length;
+              for (i = 0; i < show; i++) rows.push(row(n++, "T", nameOf(ps[i]), S.ctrl ? "↳ Controller" : KEY, "", i));
+              if (ps.length > show) { rows.push('<div class="txr more">+ ' + (ps.length - show) + " more layers</div>"); n += ps.length - show; }
+            }
+            if (S.ghost) rows.push(row(n, "T", FULL, "hidden", "off"));
+            $("txls").innerHTML = rows.join("");
+            if (fx && !calm) [].forEach.call($("txls").children, function (r, k) { r.animate([{ opacity: 0, transform: "translateX(-6px)" }, { opacity: 1, transform: "none" }], { duration: 260, delay: k * 30, fill: "backwards" }); });
+          }
+          function opts() { S.ctrl = true; S.ghost = !$("txdel").classList.contains("on"); }
+          // Optionen ändern, während zerlegt ist: Vorschau folgt sofort
+          function sync() { if (S.mode !== null) { S.mode = segVal("txmode"); opts(); draw(true); } else draw(false); }
+          function undo() { if (hist.length) { S = JSON.parse(hist.pop()); draw(true); } toast("Undone"); }
+          // Vorschau nachziehen (zeigt, was gerade in AE passiert ist)
+          function showSplit() { hist.push(JSON.stringify(S)); S.mode = segVal("txmode"); S.merged = false; opts(); draw(true); }
+          function showMerge() { if (S.mode === null && S.merged) return; hist.push(JSON.stringify(S)); S.mode = null; S.ctrl = false; S.merged = true; draw(true); }
+          function undoBoth(n) { return function () { undoFn(n); if (hist.length) { S = JSON.parse(hist.pop()); draw(true); } }; }
+          var OUT = "Preview only – open Antikit inside After Effects (Window › Extensions › Antikit)";
+          function split(btn, force) {
+            var keep = !$("txdel").classList.contains("on");
+            if (!AE.isCEP) { hit(btn); showSplit(); toast(OUT, undo); return; }
+            AE.call("textSplit", { by: segVal("txmode") + 1, keep: keep, force: !!force }).then(function (r) {
+              if (r.ok && r.confirm) {
+                askDlg("Split into " + r.confirm + " " + r.unit + "?", "That makes <b>" + r.confirm + " new layers</b>. After Effects may need a moment.", "Split", function () { split(btn, true); }, "Cancelled – nothing split");
+                return;
+              }
+              hit(btn);
+              if (r.ok) { showSplit(); toast(r.msg, undoBoth(1)); } else toast(r.msg);
+              poll(true);
+            });
+          }
+          $("txsplit").onclick = function () { split(this, false); };
+          $("txmerge").onclick = function () {
+            var btn = this;
+            if (!AE.isCEP) {
+              hit(btn);
+              if (S.mode === null) { toast(S.merged ? "Already one text layer" : "Select 2 or more text layers to merge"); return; }
+              showMerge(); toast(OUT, undo); return;
+            }
+            AE.call("textMerge", { keep: !$("txdel").classList.contains("on") }).then(function (r) {
+              hit(btn);
+              if (r.ok) { showMerge(); toast(r.msg, undoBoth(1)); } else toast(r.msg);
+              poll(true);
+            });
+          };
+          ["txmode"].forEach(function (id) { $(id).addEventListener("click", function () { setTimeout(sync, 0); }); });
+          $("txdel").addEventListener("click", function () { setTimeout(sync, 0); });
+          // Hover verbindet Teil in der Vorschau und Zeile in der Ebenenliste (wie Auswahl in AE)
+          function hot(i) {
+            $("txs").classList.remove("hot"); $("txs").querySelectorAll(".hot").forEach(function (e) { e.classList.remove("hot"); });
+            $("txls").querySelectorAll(".hot").forEach(function (e) { e.classList.remove("hot"); });
+            if (i < 0) return;
+            var p = S.mode === null ? $("txs") : pieces()[i], r = $("txls").querySelector('[data-i="' + i + '"]');
+            if (p) p.classList.add("hot"); if (r) r.classList.add("hot");
+          }
+          $("txs").addEventListener("mouseover", function (e) { var p = e.target.closest(".pc"); hot(!p ? -1 : S.mode === null ? 0 : pieces().indexOf(p)); });
+          $("txls").addEventListener("mouseover", function (e) { var r = e.target.closest("[data-i]"); hot(r ? +r.dataset.i : -1); });
+          $("txstage").addEventListener("mouseleave", function () { hot(-1); });
+          $("txls").addEventListener("mouseleave", function () { hot(-1); });
+          $("txhelpb").onclick = function (e) { e.stopPropagation(); $("sec-text").classList.remove("closed"); this.classList.toggle("on"); $("txhelp").classList.toggle("on", this.classList.contains("on")); };
+          draw(false);
+        } }
+    ] }
+  ];
+
+  // ---------- Aufbau ----------
+  var SECS = [];
+  // Anordnung: pro Seite eine Liste von Zeilen, jede Zeile 1–3 Abschnitte nebeneinander. Gespeichert in ST.layout.
+  function defLayout() { var L = {}; PAGES.forEach(function (p) { L[p.id] = p.sections.map(function (s) { return [s.id]; }); }); return L; }
+  function fixLayout() {
+    var L = ST.layout && typeof ST.layout === "object" ? ST.layout : {}, all = [], seen = [];
+    PAGES.forEach(function (p) { p.sections.forEach(function (s) { all.push(s.id); }); });
+    PAGES.forEach(function (p) {
+      L[p.id] = (Array.isArray(L[p.id]) ? L[p.id] : []).map(function (r) {
+        return (Array.isArray(r) ? r : []).filter(function (id) { var ok = all.indexOf(id) >= 0 && seen.indexOf(id) < 0; if (ok) seen.push(id); return ok; }).slice(0, 3);
+      }).filter(function (r) { return r.length; });
+    });
+    Object.keys(L).forEach(function (k) { if (!PAGES.some(function (p) { return p.id === k; })) delete L[k]; });
+    PAGES.forEach(function (p) { p.sections.forEach(function (s) { if (seen.indexOf(s.id) < 0) L[p.id].push([s.id]); }); });
+    ST.layout = L;
+  }
+  fixLayout();
+  function pageOf(id) { var r = 0; PAGES.forEach(function (p, pi) { ST.layout[p.id].forEach(function (row) { if (row.indexOf(id) >= 0) r = pi; }); }); return r; }
+  var SECHTML = {};
+  PAGES.forEach(function (p, pi) {
+    var b = document.createElement("button"); b.className = "tab"; b.dataset.p = pi; b.title = p.name + " (Ctrl+" + (pi + 1) + ")"; b.setAttribute("aria-label", p.name);
+    b.innerHTML = '<svg viewBox="0 0 24 24">' + ICON[p.id] + "</svg>"; b.onclick = function () { if (!dragJust) go(pi); }; $("tabs").appendChild(b);
+    p.sections.forEach(function (s) {
+      SECS.push({ s: s, page: pi });
+      var tool = s.tool ? '<button class="stool" id="' + s.tool.id + '" title="' + s.tool.title + '" aria-label="' + s.tool.title + '"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">' + ICON[s.tool.icon] + "</svg></button>" : "";
+      SECHTML[s.id] = '<div class="sec' + (ST.hidden.indexOf(s.id) >= 0 ? " hide" : "") + (ST.nopv.indexOf(s.id) >= 0 ? " nopv" : "") + '" id="sec-' + s.id + '" data-s="' + s.id + '"><div class="sechw"><button class="sech" title="Click to fold · drag to move"><b class="grip"></b><span>' + s.name + '</span><i></i></button>' + tool + '</div><div class="secb">' + s.html() + '</div><div class="srz" title="Drag to resize · double-click: automatic height"></div><div class="swz" title="Drag to change the width · double-click: equal widths"></div></div>';
+    });
+  });
+  PAGES.forEach(function (p, pi) {
+    var pg = document.createElement("section"); pg.className = "page"; pg.id = "page" + pi;
+    pg.innerHTML = '<div class="pin">' + ST.layout[p.id].map(function (row) { return '<div class="lrow">' + row.map(function (id) { return SECHTML[id]; }).join("") + "</div>"; }).join("") + "</div>";
+    $("views").appendChild(pg);
+  });
+  SECS.forEach(function (x) { x.page = pageOf(x.s.id); });
+  var setPage = document.createElement("section"); setPage.className = "page"; setPage.id = "set"; $("views").appendChild(setPage);
+  initCtrls($("views"));
+  SECS.forEach(function (x) { if (x.s.init) x.s.init($("sec-" + x.s.id)); });
+  // Vorschauen: jede bekommt eine Hülle mit × zum Ausblenden; an/aus pro Abschnitt
+  var PVS = [["setup", "Project window"], ["text", "Text stage"]];
+  function pvName(id) { var n = ""; SECS.forEach(function (x) { if (x.s.id === id) n = x.s.name; }); return n; }
+  function setPv(id, on) {
+    var k = ST.nopv.indexOf(id); if (on && k >= 0) ST.nopv.splice(k, 1); if (!on && k < 0) ST.nopv.push(id);
+    $("sec-" + id).classList.toggle("nopv", !on); save();
+    var s = $("pv-" + id); if (s) s.classList.toggle("on", on);
+  }
+  document.querySelectorAll(".page .pv").forEach(function (pv) {
+    var id = pv.closest(".sec").dataset.s, w = document.createElement("div"); w.className = "pvw";
+    pv.parentNode.insertBefore(w, pv); w.appendChild(pv);
+    var x = document.createElement("button"); x.className = "pvx"; x.title = "Hide this preview"; x.setAttribute("aria-label", "Hide this preview");
+    x.innerHTML = '<svg viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M2 2l6 6M8 2l-6 6"/></svg>';
+    x.onclick = function (e) {
+      e.stopPropagation(); setPv(id, false);
+      toast(pvName(id) + " preview hidden · Settings › Previews", function () { setPv(id, true); toast(pvName(id) + " preview back"); });
+    };
+    w.appendChild(x);
+  });
+  var dragJust = false;
+  document.querySelectorAll(".sech").forEach(function (h) { h.onclick = function () { if (dragJust) return; h.closest(".sec").classList.toggle("closed"); }; });
+
+  // Abschnitte neu anordnen (DOM verschieben, Zustand bleibt) – mit FLIP-Animation
+  function rowState() {
+    PAGES.forEach(function (p, pi) {
+      var pin = $("page" + pi).querySelector(".pin");
+      pin.querySelectorAll(".lrow").forEach(function (r) { r.classList.toggle("empty", !r.querySelector(".sec:not(.hide)")); r.classList.toggle("side", r.querySelectorAll(".sec:not(.hide)").length > 1); });
+      pin.classList.toggle("multi", ST.layout[p.id].some(function (r) { return r.length > 1; }));
+    });
+  }
+  function arrange() {
+    var before = {}, calm = ak.classList.contains("calm");
+    // erst alle Abschnitte einsammeln, dann neu verteilen – sonst gehen Abschnitte verloren, die die Seite wechseln
+    var nodes = {};
+    document.querySelectorAll(".page .sec").forEach(function (s) { before[s.id] = s.getBoundingClientRect(); nodes[s.dataset.s] = s; });
+    PAGES.forEach(function (p, pi) {
+      var pin = $("page" + pi).querySelector(".pin"), frag = document.createDocumentFragment();
+      ST.layout[p.id].forEach(function (row) { var r = document.createElement("div"); r.className = "lrow"; row.forEach(function (id) { if (nodes[id]) r.appendChild(nodes[id]); }); frag.appendChild(r); });
+      pin.textContent = ""; pin.appendChild(frag);
+    });
+    SECS.forEach(function (x) { x.page = pageOf(x.s.id); });
+    rowState();
+    if (calm) return;
+    document.querySelectorAll(".page.on .sec").forEach(function (s) {
+      var a = before[s.id], b = s.getBoundingClientRect(); if (!a || !b.width) return;
+      var dx = a.left - b.left, dy = a.top - b.top; if (Math.abs(dx) < 1 && Math.abs(dy) < 1 && Math.abs(a.width - b.width) < 1) return;
+      s.animate([{ transform: "translate(" + dx + "px," + dy + "px)", opacity: 0.6 }, { transform: "none", opacity: 1 }], { duration: 380, easing: "cubic-bezier(.2,.8,.2,1)" });
+    });
+  }
+  rowState();
+
+  // Ziehen an der Überschrift: oben/unten = eigene Zeile, linker/rechter Rand = daneben, auf ein Tab = auf diese Seite
+  function moveSec(id, t) {
+    var L = ST.layout;
+    Object.keys(L).forEach(function (k) { L[k].forEach(function (r) { var i = r.indexOf(id); if (i >= 0) r.splice(i, 1); }); L[k] = L[k].filter(function (r) { return r.length; }); });
+    var rows = L[t.page], ri = -1;
+    rows.forEach(function (r, i) { if (r.indexOf(t.sec) >= 0) ri = i; });
+    if (t.zone === "end" || ri < 0) rows.push([id]);
+    else if (t.zone === "before") rows.splice(ri, 0, [id]);
+    else if (t.zone === "after") rows.splice(ri + 1, 0, [id]);
+    else { var r = rows[ri], si = r.indexOf(t.sec); r.splice(t.zone === "left" ? si : si + 1, 0, id); }
+  }
+  (function () {
+    var D = null, ghost = null, ind = null, raf = 0;
+    function clear() { if (ind) ind.style.display = "none"; document.querySelectorAll(".tab.droptab").forEach(function (t) { t.classList.remove("droptab"); }); }
+    function show(x, y, w, h) { if (!ind) { ind = document.createElement("div"); ind.className = "dind"; document.body.appendChild(ind); } ind.style.display = "block"; ind.style.left = x + "px"; ind.style.top = y + "px"; ind.style.width = w + "px"; ind.style.height = h + "px"; }
+    function target(x, y) {
+      var el = document.elementFromPoint(x, y); if (!el) return null;
+      var tab = el.closest(".tab");
+      if (tab) { var tp = +tab.dataset.p; return tp === cur ? null : { page: PAGES[tp].id, zone: "end", tab: tab }; }
+      var page = $("page" + cur), pr = page.getBoundingClientRect();
+      if (x < pr.left || x > pr.right || y < pr.top || y > pr.bottom) return null;
+      var secs = [].filter.call(page.querySelectorAll(".sec:not(.hide)"), function (s) { return s.id !== "sec-" + D.id; });
+      if (!secs.length) return { page: PAGES[cur].id, zone: "end", line: [pr.left + 8, pr.top + 8, pr.width - 16] };
+      var best = null, bd = Infinity;
+      secs.forEach(function (s) { var r = s.getBoundingClientRect(), dx = Math.max(r.left - x, 0, x - r.right), dy = Math.max(r.top - y, 0, y - r.bottom), d = dx * dx + dy * dy; if (d < bd) { bd = d; best = s; } });
+      var r = best.getBoundingClientRect(), row = best.parentNode, rr = row.getBoundingClientRect(), id = best.dataset.s;
+      var rowN = [].filter.call(row.children, function (c) { return c.id !== "sec-" + D.id; }).length, side = !ak.classList.contains("compact") && rowN < 3;
+      var fx = (x - r.left) / r.width;
+      if (side && fx < 0.22 && y >= r.top && y <= r.bottom) return { page: PAGES[cur].id, sec: id, zone: "left", line: [r.left - 9, r.top, 3, r.height], v: 1 };
+      if (side && fx > 0.78 && y >= r.top && y <= r.bottom) return { page: PAGES[cur].id, sec: id, zone: "right", line: [r.right + 6, r.top, 3, r.height], v: 1 };
+      var after = y > rr.top + rr.height / 2;
+      return { page: PAGES[cur].id, sec: id, zone: after ? "after" : "before", line: [rr.left, after ? rr.bottom - 1 : rr.top - 8, rr.width] };
+    }
+    function scrollTick() {
+      if (!D) return; var page = $("page" + cur), pr = page.getBoundingClientRect(), e = 44;
+      if (D.y < pr.top + e) page.scrollTop -= 8; else if (D.y > pr.bottom - e) page.scrollTop += 8;
+      raf = requestAnimationFrame(scrollTick);
+    }
+    document.addEventListener("pointerdown", function (e) {
+      var h = e.target.closest(".page .sech"); if (!h || ST.lockLayout || e.button !== 0 || inSet) return;
+      D = { id: h.closest(".sec").dataset.s, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, on: false, t: null };
+    });
+    document.addEventListener("pointermove", function (e) {
+      if (!D) return; D.x = e.clientX; D.y = e.clientY;
+      if (!D.on) {
+        if (Math.abs(D.x - D.x0) + Math.abs(D.y - D.y0) < 7) return;
+        D.on = true; ak.classList.add("dragon"); $("sec-" + D.id).classList.add("dragging");
+        ghost = document.createElement("div"); ghost.className = "dghost"; ghost.innerHTML = esc(SECS.filter(function (x) { return x.s.id === D.id; })[0].s.name) + "<small>Above, below, beside – or on a tab</small>"; document.body.appendChild(ghost);
+        raf = requestAnimationFrame(scrollTick);
+      }
+      var gw = ghost.offsetWidth / 2 + 8; ghost.style.left = Math.max(gw, Math.min(innerWidth - gw, D.x)) + "px"; ghost.style.top = Math.max(ghost.offsetHeight * 1.3 + 8, D.y) + "px";
+      clear(); D.t = target(D.x, D.y); var t = D.t; if (!t) return;
+      if (t.tab) t.tab.classList.add("droptab");
+      else if (t.v) show(t.line[0], t.line[1], t.line[2], t.line[3]);
+      else if (t.line) show(t.line[0], t.line[1] + 2, t.line[2], 3);
+    });
+    function end(cancel) {
+      if (!D) return; var d = D; D = null; cancelAnimationFrame(raf);
+      if (!d.on) return;
+      dragJust = true; setTimeout(function () { dragJust = false; }, 0);
+      ak.classList.remove("dragon"); $("sec-" + d.id).classList.remove("dragging"); clear(); if (ghost) { ghost.remove(); ghost = null; }
+      if (cancel || !d.t) return;
+      var old = JSON.stringify(ST.layout), name = SECS.filter(function (x) { return x.s.id === d.id; })[0].s.name;
+      moveSec(d.id, d.t); if (JSON.stringify(ST.layout) === old) return;
+      save(); arrange();
+      var where = d.t.tab ? "moved to the " + PAGES.filter(function (p) { return p.id === d.t.page; })[0].name + " page" : d.t.zone === "left" || d.t.zone === "right" ? "placed side by side" : "moved";
+      toast(name + " " + where, function () { ST.layout = JSON.parse(old); save(); arrange(); toast("Layout restored"); });
+    }
+    document.addEventListener("pointerup", function () { end(false); });
+    document.addEventListener("pointercancel", function () { end(true); });
+    document.addEventListener("keydown", function (e) { if (e.key === "Escape" && D && D.on) end(true); });
+  })();
+
+  // ---------- Größe ziehen: Höhe an der Unterkante, Breite an der Trennlinie zweier Abschnitte ----------
+  function applySizes() {
+    SECS.forEach(function (x) {
+      var id = x.s.id, s = $("sec-" + id), h = ST.sizes[id];
+      s.classList.toggle("sized", !!h);
+      if (h) s.style.setProperty("--h", h + "px"); else s.style.removeProperty("--h");
+      s.style.flexGrow = ST.grow[id] ? String(ST.grow[id]) : "";
+    });
+  }
+  applySizes();
+  (function () {
+    var R = null;
+    function visPrev(s) { var p = s.previousElementSibling; while (p && p.classList.contains("hide")) p = p.previousElementSibling; return p; }
+    function pad(el) { var c = getComputedStyle(el); return parseFloat(c.paddingLeft) + parseFloat(c.paddingRight) + parseFloat(c.borderLeftWidth) + parseFloat(c.borderRightWidth); }
+    document.addEventListener("pointerdown", function (e) {
+      var hz = e.target.closest(".srz"), wz = e.target.closest(".swz");
+      if ((!hz && !wz) || ST.lockLayout || e.button !== 0) return;
+      var sec = (hz || wz).parentNode;
+      if (hz) R = { k: "h", sec: sec, el: hz, y0: e.clientY, h0: sec.querySelector(".secb").getBoundingClientRect().height };
+      else {
+        var a = visPrev(sec); if (!a) return;
+        var wa = a.getBoundingClientRect().width, wb = sec.getBoundingClientRect().width;
+        var ga = parseFloat(getComputedStyle(a).flexGrow) || 1, gb = parseFloat(getComputedStyle(sec).flexGrow) || 1;
+        R = { k: "w", a: a, b: sec, el: wz, x0: e.clientX, wa: wa, wb: wb, pa: pad(a), pb: pad(sec), g: ga + gb };
+      }
+      e.preventDefault(); e.stopPropagation();
+      R.el.classList.add("act"); document.body.classList.add(R.k === "h" ? "rszv" : "rszh");
+      try { R.el.setPointerCapture(e.pointerId); } catch (er) { /* egal */ }
+    }, true);
+    document.addEventListener("pointermove", function (e) {
+      if (!R) return;
+      if (R.k === "h") {
+        R.h = Math.round(Math.max(40, Math.min(2000, R.h0 + e.clientY - R.y0)));
+        R.sec.classList.add("sized"); R.sec.style.setProperty("--h", R.h + "px");
+      } else {
+        // Anteile der beiden Nachbarn so verteilen, dass die Trennlinie unter der Maus liegt; die Summe bleibt gleich (dritter Abschnitt unverändert)
+        var total = R.wa + R.wb, wa = Math.max(110, Math.min(total - 110, R.wa + e.clientX - R.x0));
+        var sa = Math.max(1, wa - R.pa), sb = Math.max(1, total - wa - R.pb);
+        R.ga = R.g * sa / (sa + sb); R.gb = R.g - R.ga;
+        R.a.style.flexGrow = R.ga.toFixed(3); R.b.style.flexGrow = R.gb.toFixed(3);
+      }
+    });
+    function end() {
+      if (!R) return; var r = R; R = null;
+      r.el.classList.remove("act"); document.body.classList.remove("rszv", "rszh");
+      if (r.k === "h" && r.h) ST.sizes[r.sec.dataset.s] = r.h;
+      if (r.k === "w" && r.ga) { ST.grow[r.a.dataset.s] = +r.ga.toFixed(3); ST.grow[r.b.dataset.s] = +r.gb.toFixed(3); }
+      save();
+    }
+    document.addEventListener("pointerup", end);
+    document.addEventListener("pointercancel", end);
+    document.addEventListener("dblclick", function (e) {
+      var hz = e.target.closest(".srz"), wz = e.target.closest(".swz"); if ((!hz && !wz) || ST.lockLayout) return;
+      var sec = (hz || wz).parentNode;
+      if (hz) { delete ST.sizes[sec.dataset.s]; toast("Automatic height"); }
+      else { var a = visPrev(sec); delete ST.grow[sec.dataset.s]; if (a) delete ST.grow[a.dataset.s]; toast("Equal widths"); }
+      save(); applySizes();
+    });
+  })();
+
+  // ---------- Solid: kleines Dropdown mit Farbauswahl ----------
+  var popPicker = makePicker({ value: ST.solid, chips: ["#FFFFFF", "#000000", "#808080", "#B53838", "#E8920D", "#E4D84C", "#4AA44C", "#3DA2A5", "#677DE0", "#8E2C9A"],
+    onChange: function (c) { ST.solid = c; save(); } });
+  $("popp").appendChild(popPicker.el);
+  function openPop(tile) {
+    var pop = $("pop"), a = ak.getBoundingClientRect(), t = tile.getBoundingClientRect();
+    popPicker.set(ST.solid); pop.classList.add("on");
+    var w = pop.offsetWidth, h = pop.offsetHeight;
+    var left = Math.max(10, Math.min(a.width - w - 10, t.left - a.left + t.width / 2 - w / 2)), top = t.bottom - a.top + 6;
+    if (top + h > a.height - 10) top = Math.max(10, t.top - a.top - h - 6);
+    pop.style.left = left + "px"; pop.style.top = top + "px";
+    $("popok").onclick = function () { closePop(); run("create", { kind: "Solid", color: ST.solid }, tile); };
+  }
+  function closePop() { $("pop").classList.remove("on"); }
+  document.addEventListener("pointerdown", function (e) {
+    if ($("pop").classList.contains("on") && !e.target.closest("#pop") && !e.target.closest('[data-mk="Solid"]')) closePop();
+  });
+
+  // Allgemeine Rückfrage im selben Dialog (z. B. Clean up)
+  function askDlg(title, html, ok, onOk, cancelMsg) {
+    $("dlgt").textContent = title; $("dlgx").innerHTML = html; $("dlgo").firstChild.textContent = ok; $("dlg").classList.add("on");
+    $("dlgo").onclick = function () { $("dlg").classList.remove("on"); onOk(); };
+    $("dlgc").onclick = function () { $("dlg").classList.remove("on"); toast(cancelMsg || "Cancelled – nothing deleted"); };
+  }
+  $("dlg").onclick = function (e) { if (e.target === this) $("dlgc").onclick(); };
+
+  // ---------- Seitenwechsel ----------
+  var cur = -1, inSet = false;
+  function go(i) {
+    if (inSet) { inSet = false; $("set").classList.remove("on"); ak.classList.remove("setopen"); $("gear").classList.remove("on"); }
+    if (i === cur) { $("page" + i).classList.add("on"); return; }
+    var from = cur >= 0 ? $("page" + cur) : null, to = $("page" + i), fwd = i > cur;
+    to.classList.remove("on", "left"); if (!fwd) to.classList.add("left"); void to.offsetWidth;
+    to.classList.remove("left"); to.classList.add("on");
+    if (from) { from.classList.remove("on"); if (fwd) from.classList.add("left"); setTimeout(function () { from.classList.remove("left"); }, 380); }
+    cur = i;
+    document.querySelectorAll(".tab").forEach(function (t) { t.classList.toggle("on", +t.dataset.p === i); });
+    var tab = document.querySelector('.tab[data-p="' + i + '"]'); $("ind").style.transform = "translateX(" + tab.offsetLeft + "px)";
+  }
+  $("gear").onclick = function () {
+    closePop();
+    if (inSet) { go(cur); return; }
+    inSet = true; renderSet(); $("page" + cur).classList.remove("on"); $("set").classList.add("on"); $("set").scrollTop = 0;
+    ak.classList.add("setopen"); $("gear").classList.add("on");
+  };
+
+  // ---------- Regler, Schalter, Segmente ----------
+  function initCtrls(root) {
+    root.querySelectorAll(".sl").forEach(function (sl) {
+      if (sl.set) return;
+      var mn = +sl.dataset.min, mx = +sl.dataset.max, def = +sl.dataset.v;
+      function set(v) {
+        v = Math.round(Math.max(mn, Math.min(mx, v))); sl.dataset.v = v; var p = (v - mn) / (mx - mn) * 100;
+        sl.querySelector(".fi").style.width = p + "%"; sl.querySelector(".th").style.left = p + "%";
+        sl.parentNode.querySelector(".v").textContent = v + sl.dataset.u; if (sl.onset) sl.onset(v);
+      }
+      sl.set = set; set(def);
+      function at(e) { var r = sl.getBoundingClientRect(); set(mn + (e.clientX - r.left) / r.width * (mx - mn)); }
+      sl.addEventListener("pointerdown", function (e) { sl.setPointerCapture(e.pointerId); at(e); sl.onpointermove = at; });
+      sl.addEventListener("pointerup", function () { sl.onpointermove = null; });
+      sl.addEventListener("dblclick", function () { set(def); });
+      sl.addEventListener("keydown", function (e) { var s = e.shiftKey ? 10 : 1;
+        if (e.key === "ArrowRight" || e.key === "ArrowUp") { set(+sl.dataset.v + s); e.preventDefault(); }
+        if (e.key === "ArrowLeft" || e.key === "ArrowDown") { set(+sl.dataset.v - s); e.preventDefault(); } });
+    });
+    root.querySelectorAll(".sw").forEach(function (b) { if (!b.onclick) b.onclick = function () { b.classList.toggle("on"); }; });
+    root.querySelectorAll(".seg").forEach(function (s) { s.querySelectorAll(".ghost").forEach(function (b) { b.onclick = function () { s.querySelectorAll(".ghost").forEach(function (x) { x.classList.remove("on"); }); b.classList.add("on"); }; }); });
+  }
+
+  // Lichtstreifen + Haken + Toast mit Rückgängig (wie Antik)
+  function applyFx(btn, msg, undo) {
+    var label = btn.dataset.label || (btn.dataset.label = btn.firstChild.textContent);
+    btn.classList.remove("go", "done"); void btn.offsetWidth; btn.classList.add("go", "done");
+    btn.firstChild.textContent = "✓ Done";
+    clearTimeout(btn.fxT); btn.fxT = setTimeout(function () { btn.firstChild.textContent = label; btn.classList.remove("go", "done"); }, 1400);
+    toast(msg, undo || undoFn);
+  }
+  var tt;
+  function toast(msg, undo) {
+    var el = $("toast"); $("ttext").textContent = msg; el.classList.toggle("act", !!undo); $("tact").onclick = undo || null;
+    el.classList.add("on"); clearTimeout(tt); tt = setTimeout(function () { el.classList.remove("on"); }, undo ? 4000 : 1800);
+  }
+
+  // ---------- Hintergrundfotos wie Antik: mehrere Fotos, bleiben gespeichert, bis man sie entfernt ----------
+  // Prototyp: IndexedDB im Browser. Echtes Panel: Dateien im Benutzerordner (%APPDATA%\ANTIKIT\backgrounds\), siehe Vault-Notiz "Panel-Layout und Design".
+  var BGS = [], idb = null, bgWarned = false;
+  function idbOpen() {
+    return new Promise(function (res, rej) {
+      try { var r = indexedDB.open("antikit", 1); r.onupgradeneeded = function () { r.result.createObjectStore("bg", { keyPath: "id" }); }; r.onsuccess = function () { res(r.result); }; r.onerror = function () { rej(r.error); }; }
+      catch (e) { rej(e); }
+    });
+  }
+  function idbDo(mode, fn) {
+    if (!idb) return Promise.reject(new Error("no storage"));
+    return new Promise(function (res, rej) { var tx = idb.transaction("bg", mode), req = fn(tx.objectStore("bg")); tx.oncomplete = function () { res(req && req.result); }; tx.onerror = function () { rej(tx.error); }; });
+  }
+  function downscale(url) {
+    return new Promise(function (res, rej) {
+      var im = new Image();
+      im.onload = function () { var k = Math.min(1, 1600 / Math.max(im.width, im.height)), cv = document.createElement("canvas"); cv.width = Math.round(im.width * k); cv.height = Math.round(im.height * k); cv.getContext("2d").drawImage(im, 0, 0, cv.width, cv.height); res(cv.toDataURL("image/jpeg", 0.9)); };
+      im.onerror = rej; im.src = url;
+    });
+  }
+  function addPhotos(files) {
+    [].forEach.call(files, function (f) {
+      var rd = new FileReader();
+      rd.onload = function () {
+        downscale(String(rd.result)).then(function (data) {
+          var rec = { id: "bg" + Date.now() + Math.floor(Math.random() * 1000), data: data };
+          BGS.push(rec); ST.bgId = rec.id; save(); applyBg(); renderBgs();
+          idbDo("readwrite", function (s) { return s.put(rec); }).then(function () { toast("Photo saved"); }, function () {
+            if (!bgWarned) { bgWarned = true; toast("This preview can't save photos – they stay until the page is closed"); }
+          });
+        }, function () { toast("That image couldn't be loaded"); });
+      };
+      rd.readAsDataURL(f);
+    });
+  }
+  function removePhoto(id) {
+    BGS = BGS.filter(function (b) { return b.id !== id; }); if (ST.bgId === id) ST.bgId = null;
+    save(); applyBg(); renderBgs(); idbDo("readwrite", function (s) { return s.delete(id); }).catch(function () {}); toast("Photo removed");
+  }
+  function applyBg() {
+    var b = BGS.filter(function (x) { return x.id === ST.bgId; })[0], im = $("bgimg");
+    if (b) im.style.backgroundImage = 'url("' + b.data + '")';
+    im.style.opacity = b ? ST.op / 100 : 0; im.style.filter = "blur(" + ST.bl + "px)"; $("scrim").style.opacity = b ? 1 : 0;
+  }
+  function renderBgs() {
+    var g = $("bgs"); if (!g) return;
+    g.innerHTML = '<div class="bgt' + (ST.bgId ? "" : " on") + '" data-id="" role="button" tabindex="0" title="No photo">None</div>' +
+      BGS.map(function (b) { return '<div class="bgt' + (b.id === ST.bgId ? " on" : "") + '" data-id="' + b.id + '" role="button" tabindex="0" title="Use this photo" style="background-image:url(\'' + b.data + '\')"><button class="bx" title="Remove photo" aria-label="Remove photo">&times;</button></div>'; }).join("") +
+      '<div class="bgt add" id="bgadd" role="button" tabindex="0" title="Add photos (JPG, PNG, WebP)">+</div>';
+    g.querySelectorAll(".bgt[data-id]").forEach(function (t) { t.onclick = function () { ST.bgId = t.dataset.id || null; save(); applyBg(); renderBgs(); }; });
+    g.querySelectorAll(".bx").forEach(function (x) { x.onclick = function (e) { e.stopPropagation(); removePhoto(x.parentNode.dataset.id); }; });
+    $("bgadd").onclick = function () { $("bgfile").click(); };
+    $("bghint").textContent = BGS.length ? "Click a photo to use it. × removes it for good." : "Add your own photos. They are kept until you remove them.";
+  }
+  idbOpen().then(function (db) { idb = db; return idbDo("readonly", function (s) { return s.getAll(); }); })
+    .then(function (all) { BGS = (all || []).sort(function (a, b) { return a.id < b.id ? -1 : 1; }); applyBg(); renderBgs(); }, function () { idb = null; });
+
+  // ---------- Einstellungen ----------
+  var THEMES = [["Antik", "#B6A6F0", "#18181B"], ["Midnight", "#7AA2F7", "#10131C"], ["Mint", "#5EE3B0", "#111614"], ["Rose", "#F49AB8", "#1A1417"], ["Amber", "#F2BE5C", "#17140E"],
+    ["Ember", "#FF7A59", "#161210"], ["Mono", "#E8E8E8", "#141414"], ["AE Blue", "#3A8EF0", "#232323"], ["Paper", "#6A55D8", "#F2F0EB"], ["Sky", "#2F7FD8", "#EEF3F8"]];
+  var PAL = { accent: ["#B6A6F0", "#7AA2F7", "#5EE3B0", "#F49AB8", "#F2BE5C", "#FF7A59", "#E8E8E8", "#3A8EF0"], bgc: ["#18181B", "#0B0B0C", "#141414", "#232323", "#10131C", "#1E1B2E", "#111614", "#F2F0EB", "#FFFFFF"],
+    txt: ["#ECE8E1", "#FFFFFF", "#C9C5BE", "#1D1C1A"], srf: ["#2A2A2F", "#232327", "#33333A", "#3A3550", "#E4E1DA"] };
+  function themeOn(t) { return (valid(ST.accent) || DEF.accent) === t[1] && (valid(ST.bgc) || DEF.bgc) === t[2] && !ST.txt && !ST.srf; }
+  function renderSet() {
+    openRow = null;
+    $("set").innerHTML =
+      '<div class="sethead">General</div><div class="setgroup">' + sw("calm", "Reduce animations", ak.classList.contains("calm")) + "</div>" +
+      '<div class="hair"></div><div class="sethead">Layout</div><div class="setgroup">' +
+      sw("lyedit", "Rearrange sections", !ST.lockLayout, "Drag a section by its title: above, below, beside another one, or onto a tab. Drag its bottom edge or the line between two sections to resize, double-click to reset. Off locks the layout.") +
+      '<div class="btns"><button class="ghost" id="lyreset">Reset layout</button></div></div>' +
+      '<div class="hair"></div><div class="sethead">Previews</div><div class="setgroup"><div class="hint">Choose which sections show a preview. Off keeps only the buttons. Tip: hover a preview and click × to hide it right there.</div>' +
+      PVS.map(function (p) { return sw("pv-" + p[0], pvName(p[0]), ST.nopv.indexOf(p[0]) < 0, p[1]); }).join("") + "</div>" +
+      '<div class="hair"></div><div class="sethead">Sections</div><div class="setgroup">' +
+      SECS.map(function (x) { return sw("vis-" + x.s.id, x.s.name, ST.hidden.indexOf(x.s.id) < 0); }).join("") + "</div>" +
+      '<div class="hair"></div><div class="sethead">Appearance</div><div class="setgroup"><div class="themes" id="themes">' +
+      THEMES.map(function (t, i) { return '<button class="theme' + (themeOn(t) ? " on" : "") + '" data-t="' + i + '"><i style="border-color:' + t[1] + ";background:" + t[2] + '"></i>' + t[0] + "</button>"; }).join("") +
+      '</div><div class="setgroup" id="colors" style="margin:0"></div>' +
+      slider("ksl", "Text size", ST.k, "%", 85, 130) + slider("rsl", "Corners", ST.r, "%", 0, 200) +
+      '<div class="btns"><button class="ghost" id="lookreset">Reset look</button></div></div>' +
+      '<div class="hair"></div><div class="sethead">Background photo</div><div class="setgroup"><div class="bgs" id="bgs"></div>' +
+      '<input type="file" id="bgfile" accept="image/jpeg,image/png,image/webp" multiple hidden><div class="hint" id="bghint"></div>' +
+      slider("opsl", "Visibility", ST.op, "%", 0, 100) + slider("blsl", "Blur", ST.bl, " px", 0, 40) + "</div>" +
+      '<div class="hair"></div><div class="sethead">Wordmark</div><div class="setgroup">' + sw("wmsw", "Show wordmark", ST.wmOn) + "</div>" +
+      '<div class="credit">&copy; Created by exyzua</div>';
+    initCtrls($("set"));
+    $("calm").onclick = function () { this.classList.toggle("on"); ST.calm = this.classList.contains("on"); ak.classList.toggle("calm", ST.calm); save(); };
+    SECS.forEach(function (x) {
+      $("vis-" + x.s.id).onclick = function () {
+        this.classList.toggle("on"); var on = this.classList.contains("on"), k = ST.hidden.indexOf(x.s.id);
+        $("sec-" + x.s.id).classList.toggle("hide", !on); if (on && k >= 0) ST.hidden.splice(k, 1); if (!on && k < 0) ST.hidden.push(x.s.id); save(); rowState();
+      };
+    });
+    $("lyedit").onclick = function () { this.classList.toggle("on"); ST.lockLayout = !this.classList.contains("on"); ak.classList.toggle("locked", ST.lockLayout); save(); toast(ST.lockLayout ? "Layout locked" : "Sections can be moved – drag a title"); };
+    PVS.forEach(function (p) { $("pv-" + p[0]).onclick = function () { setPv(p[0], !this.classList.contains("on")); }; });
+    $("lyreset").onclick = function () {
+      var old = JSON.stringify({ l: ST.layout, s: ST.sizes, g: ST.grow });
+      ST.layout = defLayout(); ST.sizes = {}; ST.grow = {}; save(); arrange(); applySizes();
+      toast("Layout reset", function () { var o = JSON.parse(old); ST.layout = o.l; ST.sizes = o.s; ST.grow = o.g; save(); arrange(); applySizes(); toast("Layout restored"); });
+    };
+    // Themes = Schnellwahl; danach jede Farbe einzeln frei wählbar
+    $("themes").querySelectorAll(".theme").forEach(function (b) {
+      b.onclick = function () { var t = THEMES[+b.dataset.t]; ST.accent = t[1]; ST.bgc = t[2]; ST.txt = ""; ST.srf = ""; applyLook(); save(); renderSet(); };
+    });
+    [["accent", "Accent", "Buttons, highlights, active tab", false], ["bgc", "Background", "Panel color, also under the photo", false],
+     ["txt", "Text", "Auto follows the background", true], ["srf", "Tiles & buttons", "Auto follows the background", true]].forEach(function (c) {
+      $("colors").appendChild(colorRow({ label: c[1], small: c[2], auto: c[3], chips: PAL[c[0]],
+        get: function () { return ST[c[0]]; }, shown: function () { return look()[c[0]]; },
+        set: function (v) { ST[c[0]] = v; applyLook(); save(); $("themes").querySelectorAll(".theme").forEach(function (b) { b.classList.toggle("on", themeOn(THEMES[+b.dataset.t])); }); } }));
+    });
+    $("ksl").onset = function (v) { ST.k = v; applyLook(); save(); };
+    $("rsl").onset = function (v) { ST.r = v; applyLook(); save(); };
+    $("lookreset").onclick = function () { ["accent", "bgc", "txt", "srf", "k", "r"].forEach(function (k) { ST[k] = DEF[k]; }); applyLook(); save(); renderSet(); toast("Look reset"); };
+    $("bgfile").onchange = function () { addPhotos(this.files); this.value = ""; };
+    $("opsl").onset = function (v) { ST.op = v; applyBg(); save(); };
+    $("blsl").onset = function (v) { ST.bl = v; applyBg(); save(); };
+    renderBgs();
+    $("wmsw").onclick = function () { this.classList.toggle("on"); ST.wmOn = this.classList.contains("on"); ak.classList.toggle("nowm", !ST.wmOn); save(); };
+  }
+
+  // ---------- Befehlssuche: springt zur Seite und zum Abschnitt ----------
+  var sel = 0, hits = [];
+  function openSearch() { closePop(); $("slayer").classList.add("on"); $("sin").value = ""; filter(); $("sin").focus(); }
+  function closeSearch() { $("slayer").classList.remove("on"); }
+  function filter() {
+    var q = $("sin").value.trim().toLowerCase();
+    function rank(x) { var n = x.s.name.toLowerCase(); if (!q) return 1; if (n.indexOf(q) === 0) return 3; if (n.indexOf(q) >= 0) return 2; return (x.s.keys + " " + x.s.sys).toLowerCase().indexOf(q) >= 0 ? 1 : 0; }
+    hits = SECS.map(function (x, i) { return { x: x, r: rank(x), i: i }; }).filter(function (h) { return h.r > 0; }).sort(function (a, b) { return b.r - a.r || a.i - b.i; }).map(function (h) { return h.x; });
+    sel = 0; drawHits();
+  }
+  function drawHits() {
+    $("slist").innerHTML = hits.length ? hits.map(function (x, i) { return '<div class="sitem' + (i === sel ? " sel" : "") + '" data-s="' + x.s.id + '"><span class="sn">' + x.s.name + '</span><span class="sg">' + PAGES[x.page].name + "</span></div>"; }).join("") : '<div class="snone">Nothing found.</div>';
+  }
+  function jump(id) {
+    var x = SECS.filter(function (y) { return y.s.id === id; })[0]; closeSearch(); go(x.page);
+    var el = $("sec-" + id); el.classList.remove("closed", "hide", "flash"); rowState();
+    setTimeout(function () { el.scrollIntoView({ block: "start", behavior: ak.classList.contains("calm") ? "auto" : "smooth" }); void el.offsetWidth; el.classList.add("flash"); }, 200);
+  }
+  $("search").onclick = openSearch; $("sin").oninput = filter;
+  $("slist").onclick = function (e) { var it = e.target.closest(".sitem"); if (it) jump(it.dataset.s); };
+  $("slayer").onclick = function (e) { if (e.target === this) closeSearch(); };
+  $("sin").onkeydown = function (e) {
+    if (e.key === "ArrowDown") { sel = Math.min(hits.length - 1, sel + 1); drawHits(); e.preventDefault(); }
+    if (e.key === "ArrowUp") { sel = Math.max(0, sel - 1); drawHits(); e.preventDefault(); }
+    if (e.key === "Enter" && hits[sel]) jump(hits[sel].s.id);
+    if (e.key === "Escape") closeSearch();
+  };
+  document.addEventListener("keydown", function (e) {
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") { e.preventDefault(); openSearch(); }
+    else if ((e.ctrlKey || e.metaKey) && /^[1-9]$/.test(e.key) && +e.key <= PAGES.length) { e.preventDefault(); go(+e.key - 1); }
+    else if (e.key === "Escape") { closePop(); if ($("dlg").classList.contains("on")) $("dlgc").onclick(); }
+  });
+
+  // ---------- Größenmodi (wie Antik: folgt der Panelgröße) ----------
+  new ResizeObserver(function () {
+    var w = ak.clientWidth, h = ak.clientHeight;
+    ak.classList.toggle("wide", w > 520); ak.classList.toggle("compact", w < 300); ak.classList.toggle("mini", w < 220 || h < 340);
+    if (cur >= 0) { var tab = document.querySelector('.tab[data-p="' + cur + '"]'); $("ind").style.transform = "translateX(" + tab.offsetLeft + "px)"; }
+  }).observe(ak);
+
+  // Gespeichertes Aussehen anwenden
+  applyLook(); applyBg();
+  $("wm").textContent = ST.wm; ak.classList.toggle("nowm", !ST.wmOn);
+  ak.classList.toggle("locked", !!ST.lockLayout);
+  if (ST.calm || (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches)) ak.classList.add("calm");
+  go(0);
+
+  // Mit After Effects verbinden: Zustand sofort holen, dann alle 1,5 s (und sobald das Panel den Fokus bekommt)
+  AE.registerKeys();
+  // Ohne After Effects (Live-Demo auf der Website): ein Beispielprojekt, damit die Projektansicht etwas zeigt
+  if (!AE.isCEP) {
+    LIVE.comp = "Main Comp";
+    LIVE.tree = [
+      { id: 1, n: "Main Comp", t: "comp", p: 0, use: true, live: true }, { id: 2, n: "Precomp 1", t: "comp", p: 0, use: true },
+      { id: 3, n: "intro_clip.mp4", t: "vid", p: 0, use: true }, { id: 4, n: "scene_02.mp4", t: "vid", p: 0, use: true },
+      { id: 5, n: "old_take.mp4", t: "vid", p: 0, use: false }, { id: 6, n: "overlay.png", t: "img", p: 0, use: true },
+      { id: 7, n: "song.wav", t: "aud", p: 0, use: true }, { id: 8, n: "Black Solid 1", t: "sol", p: 0, use: false }
+    ];
+    LISTEN.forEach(function (fn) { try { fn(true); } catch (e) { /* nur Vorschau */ } });
+  }
+  poll(true);
+  (function loop() { setTimeout(function () { poll().then(loop, loop); }, 1500); })();
+  window.addEventListener("focus", function () { poll(); });
+})();
+</script>
+</body>
+</html>

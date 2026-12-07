@@ -1,0 +1,869 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Antikit: the free project toolkit for After Effects</title>
+  <meta name="description" content="Antikit is a free, open-source toolkit panel for Adobe After Effects: project folders, clean up, precomps, new layers, aligning, label colours and pixel-exact text splitting. One click each.">
+  <meta property="og:title" content="Antikit: the free project toolkit for After Effects">
+  <meta property="og:description" content="Folders, clean up, create, align, labels, split text. One click each. Free and open source.">
+  <meta property="og:image" content="https://bxldia.github.io/antikit/og.png">
+  <meta property="og:url" content="https://bxldia.github.io/antikit/">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="theme-color" content="#111113">
+  <link rel="icon" type="image/svg+xml" href="logo.svg">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #111113; --panel: #1B1B1E; --raised: #232327; --line: rgba(255,255,255,.08); --line2: rgba(255,255,255,.14);
+      --text: #ECE8E1; --soft: #A39F98; --muted: #75716B;
+      --lav: #B6A6F0; --lav2: #CEC3F8; --on: #1E1838;
+      --serif: "Instrument Serif", Georgia, serif;
+      --mono: "JetBrains Mono", "Cascadia Code", Consolas, monospace;
+      --ease: cubic-bezier(.16,1,.3,1);
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.6 Inter, "Segoe UI", -apple-system, system-ui, sans-serif; -webkit-font-smoothing: antialiased; overflow-x: hidden; }
+    body::after { content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 50; opacity: .05;
+      background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>"); }
+    a { color: var(--lav); text-decoration: none; }
+    a:hover { color: var(--lav2); }
+    ::selection { background: var(--lav); color: var(--on); }
+    .wrap { max-width: 1160px; margin: 0 auto; padding: 0 28px; }
+    code, kbd, .mono { font-family: var(--mono); }
+    kbd { font-size: 12px; padding: 1px 6px; border-radius: 5px; background: var(--raised); border: 1px solid var(--line2); color: var(--text); }
+
+    /* Nav */
+    nav { position: sticky; top: 0; z-index: 20; background: rgba(17,17,19,.78); backdrop-filter: blur(14px); border-bottom: 1px solid var(--line); }
+    nav .wrap { display: flex; align-items: center; height: 58px; gap: 26px; }
+    .logo { display: flex; align-items: center; gap: 10px; color: var(--lav); font-weight: 600; letter-spacing: .16em; font-size: 16px; }
+    .tc { font: 500 13px var(--mono); color: var(--lav); padding: 4px 9px; border: 1px solid rgba(182,166,240,.25); border-radius: 6px; background: rgba(182,166,240,.06); font-variant-numeric: tabular-nums; }
+    .tc::before { content: ""; display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: #F0726A; margin-right: 8px; vertical-align: 1px; animation: blink 1.6s steps(2) infinite; }
+    @keyframes blink { 50% { opacity: .2; } }
+    nav .links { margin-left: auto; display: flex; gap: 22px; }
+    nav .links a { color: var(--soft); font-size: 14px; }
+    nav .links a:hover { color: var(--text); }
+    .gh { display: inline-flex; align-items: center; gap: 8px; height: 34px; padding: 0 14px; border-radius: 8px; border: 1px solid var(--line2); color: var(--text); font-size: 14px; transition: border-color .2s; }
+    .gh:hover { border-color: var(--lav); color: var(--text); }
+
+    /* Buttons */
+    .btn { display: inline-flex; align-items: center; gap: 10px; height: 50px; padding: 0 24px; border-radius: 12px; font-weight: 500; font-size: 15px; transition: transform .35s var(--ease), background .2s, border-color .2s; }
+    .btn.p { background: var(--lav); color: var(--on); }
+    .btn.p:hover { background: var(--lav2); color: var(--on); transform: translateY(-2px); }
+    .btn.g { border: 1px solid var(--line2); color: var(--text); }
+    .btn.g:hover { border-color: var(--lav); color: var(--text); transform: translateY(-2px); }
+
+    /* Labels and headings */
+    .k { display: flex; align-items: center; gap: 12px; font: 500 12px var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin-bottom: 18px; }
+    .k b { color: var(--lav); font-weight: 500; }
+    .k::after { content: ""; flex: 1; height: 1px; background: linear-gradient(90deg, var(--line2), transparent); }
+    h1, h2 { font-family: var(--serif); font-weight: 400; letter-spacing: -.01em; margin: 0; }
+    h1 em, h2 em { color: var(--lav); }
+    h2 { font-size: clamp(42px, 5.4vw, 68px); line-height: 1; margin-bottom: 16px; }
+    .sub { color: var(--soft); font-size: 18px; max-width: 620px; margin: 0 0 44px; }
+    section { padding: 110px 0 0; }
+
+    /* Hero */
+    .hero { padding: 64px 0 56px; }
+    .hero .wrap { display: grid; grid-template-columns: 1fr 470px; gap: 56px; align-items: center; }
+    .hero .wrap > *, .demo > *, .lane > * { min-width: 0; }
+    h1 { font-size: clamp(64px, 9vw, 122px); line-height: .9; margin: 8px 0 26px; }
+    h1 .l2 { display: block; padding-left: .5em; }
+    .lead { font-size: 19px; color: var(--soft); max-width: 500px; margin: 0 0 34px; }
+    .lead b { color: var(--text); font-weight: 500; }
+    .ctas { display: flex; gap: 12px; flex-wrap: wrap; }
+    .fine { font: 12.5px var(--mono); color: var(--muted); margin-top: 22px; }
+
+    .ed { background: var(--panel); border: 1px solid var(--line); border-radius: 20px; padding: 16px; box-shadow: 0 40px 100px -40px rgba(0,0,0,.8), 0 0 0 1px rgba(0,0,0,.4); position: relative; }
+    .ed::before { content: ""; position: absolute; inset: -1px; border-radius: 21px; padding: 1px; background: linear-gradient(160deg, rgba(182,166,240,.5), transparent 40%); -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; pointer-events: none; }
+    .ed-top { display: flex; justify-content: space-between; align-items: baseline; padding: 2px 4px 0; }
+    .ed-top b { font-weight: 500; font-size: 15px; }
+    .ed-top span { font: 11px var(--mono); color: var(--muted); }
+    .read { display: flex; align-items: center; gap: 8px; background: #121214; border: 1px solid var(--line); border-radius: 10px; padding: 8px 8px 8px 14px; }
+    .read code { flex: 1; font-size: 13px; color: var(--lav2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .mini { flex: none; height: 28px; padding: 0 11px; border-radius: 7px; border: 1px solid rgba(182,166,240,.35); background: rgba(182,166,240,.08); color: var(--lav); font: 500 12px Inter, sans-serif; cursor: pointer; }
+    .mini:hover { background: rgba(182,166,240,.18); }
+    .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+    .chips button { height: 28px; padding: 0 10px; border-radius: 99px; border: 1px solid var(--line2); background: none; color: var(--soft); font: 12px Inter, sans-serif; cursor: pointer; transition: all .2s; }
+    .chips button:hover { color: var(--text); border-color: var(--lav); }
+    .chips button.on { background: var(--lav); border-color: var(--lav); color: var(--on); }
+
+    /* Ruler strip */
+    .ruler { border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); background:
+      repeating-linear-gradient(90deg, rgba(255,255,255,.12) 0 1px, transparent 1px 100px) 0 0 / auto 10px no-repeat,
+      repeating-linear-gradient(90deg, rgba(255,255,255,.06) 0 1px, transparent 1px 20px) 0 0 / auto 5px no-repeat; }
+    .ruler .wrap { display: flex; flex-wrap: wrap; gap: 10px 36px; padding-top: 22px; padding-bottom: 16px; font: 12.5px var(--mono); color: var(--soft); }
+    .ruler i { font-style: normal; color: var(--lav); margin-right: 6px; }
+
+
+    /* Feature timeline */
+    .tl { position: relative; border: 1px solid var(--line); border-radius: 16px; background: rgba(27,27,30,.6); overflow: hidden; }
+    .tl-row { display: grid; grid-template-columns: 52px 310px 1fr; align-items: stretch; border-top: 1px solid var(--line); transition: background .3s; }
+    .tl-row:first-child { border-top: 0; }
+    .tl-row > * { padding: 16px 18px; }
+    .tl-head { font: 11px var(--mono); color: var(--muted); background: #161618; }
+    .tl-head > * { padding: 10px 18px; }
+    .ticks { display: flex; justify-content: space-between; background: repeating-linear-gradient(90deg, rgba(255,255,255,.12) 0 1px, transparent 1px 20%) 0 100% / 100% 6px no-repeat; }
+    .num { font: 12px var(--mono); color: var(--muted); border-right: 1px solid var(--line); }
+    .nm { border-right: 1px solid var(--line); }
+    .nm h3 { margin: 0; font-size: 16px; font-weight: 500; display: flex; align-items: center; gap: 10px; }
+    .nm h3::before { content: ""; width: 10px; height: 10px; border-radius: 3px; background: var(--c); flex: none; }
+    .nm p { margin: 6px 0 0 20px; color: var(--soft); font-size: 14px; line-height: 1.5; }
+    .tr { position: relative; }
+    .bar { position: absolute; top: 50%; left: var(--s); width: calc(var(--e) - var(--s)); height: 22px; transform: translateY(-50%); border-radius: 4px; background: color-mix(in srgb, var(--c) 18%, transparent); border: 1px solid color-mix(in srgb, var(--c) 45%, transparent); transition: background .3s; }
+    .kf { position: absolute; top: 50%; width: 11px; height: 15px; margin: -7.5px 0 0 -5.5px; background: var(--c); clip-path: polygon(0 0, 100% 0, 50% 50%, 100% 100%, 0 100%, 50% 50%); }
+    .ph { position: absolute; top: 0; bottom: 0; left: 362px; right: 0; pointer-events: none; }
+    .ph i { position: absolute; top: 0; bottom: 0; width: 1px; background: var(--lav); left: 0; box-shadow: 0 0 12px var(--lav); }
+    .ph i::before { content: ""; position: absolute; top: 0; left: -6px; width: 13px; height: 16px; background: var(--lav); clip-path: polygon(0 0, 100% 0, 100% 60%, 50% 100%, 0 60%); }
+
+    /* Why Antik */
+    .why { display: grid; grid-template-columns: repeat(3, 1fr); border-top: 1px solid var(--line); border-left: 1px solid var(--line); }
+    .why > div { padding: 28px 28px 30px; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); transition: background .3s; }
+    .why > div:hover { background: rgba(182,166,240,.04); }
+    .why .n { font: 400 54px/1 var(--serif); color: var(--lav); font-style: italic; }
+    .why h3 { margin: 14px 0 8px; font-size: 18px; font-weight: 500; }
+    .why p { margin: 0; color: var(--soft); font-size: 15px; }
+    .cmp { margin-top: 56px; border: 1px solid var(--line); border-radius: 16px; overflow: hidden; background: rgba(27,27,30,.6); }
+    .cmp table { width: 100%; border-collapse: collapse; font-size: 14.5px; }
+    .cmp th, .cmp td { padding: 14px 18px; text-align: left; border-top: 1px solid var(--line); vertical-align: top; }
+    .cmp thead th { border-top: 0; font: 500 11.5px var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); background: #161618; }
+    .cmp thead th.a { color: var(--lav); }
+    .cmp tbody th { font-weight: 400; color: var(--soft); width: 30%; }
+    .cmp td { color: var(--muted); width: 23%; }
+    .cmp td.a { color: var(--text); background: rgba(182,166,240,.06); }
+    .cmp td.a::before { content: "\2713"; color: var(--lav); margin-right: 8px; }
+    .cmp tbody tr:hover th, .cmp tbody tr:hover td { background-color: rgba(255,255,255,.02); }
+    .honest { margin: 18px 0 0; font: 12.5px/1.7 var(--mono); color: var(--muted); max-width: 760px; }
+    .honest b { color: var(--soft); font-weight: 400; }
+
+    /* Demo */
+    .demo { display: grid; grid-template-columns: 1fr 340px; gap: 32px; align-items: start; }
+    .frame { border-radius: 12px; overflow: hidden; border: 1px solid #2F2F2F; background: #232323; box-shadow: 0 40px 100px -40px rgba(0,0,0,.8); resize: both; width: 100%; height: 580px; min-width: 220px; min-height: 280px; max-width: 100%; display: flex; flex-direction: column; }
+    .frame .tab { height: 30px; flex: none; display: flex; align-items: center; padding: 0 12px; background: #1D1D1D; border-bottom: 1px solid #2F2F2F; font-size: 12px; color: #C8C8C8; gap: 6px; }
+    .frame .tab b { font-weight: 500; color: #E6E6E6; border-bottom: 2px solid var(--lav); padding: 6px 0 4px; }
+    .frame iframe { flex: 1; width: 100%; border: 0; }
+    .frame .pop { margin-left: auto; margin-right: 6px; color: #8F8F8F; font-size: 11px; }
+    .frame .pop:hover { color: var(--lav); }
+    .tips { list-style: none; margin: 0; padding: 0; counter-reset: t; }
+    .tips li { counter-increment: t; display: grid; grid-template-columns: 34px 1fr; padding: 14px 0; border-bottom: 1px solid var(--line); font-size: 14.5px; color: var(--soft); }
+    .tips li::before { content: counter(t, decimal-leading-zero); font: 12px/1.9 var(--mono); color: var(--lav); }
+    .tips b { color: var(--text); font-weight: 500; }
+    .tips code { font-size: 12.5px; color: var(--lav2); }
+
+
+    /* Install terminal */
+    .term { border-radius: 14px; overflow: hidden; border: 1px solid var(--line2); background: #0C0C0E; box-shadow: 0 40px 100px -40px rgba(0,0,0,.9); }
+    .term-bar { display: flex; align-items: flex-end; gap: 2px; padding: 8px 10px 0; background: #18181B; border-bottom: 1px solid var(--line); }
+    .term-bar button { height: 34px; padding: 0 16px; border: 0; border-radius: 8px 8px 0 0; background: none; color: var(--muted); font: 13px var(--mono); cursor: pointer; }
+    .term-bar button.on { background: #0C0C0E; color: var(--text); }
+    .term-bar button.on::before { content: "\25B8  "; color: var(--lav); }
+    .pane { display: none; padding: 24px 26px 26px; font: 14px/1.9 var(--mono); }
+    .pane.on { display: block; }
+    .pane .c { color: #6E6A64; margin: 0; }
+    .pane .c b { color: var(--soft); font-weight: 400; }
+    .line { display: flex; align-items: center; gap: 12px; margin: 10px 0 14px; padding: 12px 12px 12px 16px; border-radius: 10px; background: rgba(182,166,240,.06); border: 1px solid rgba(182,166,240,.2); }
+    .line .pr { color: var(--lav); flex: none; }
+    .line code { flex: 1; color: var(--text); white-space: nowrap; overflow-x: auto; scrollbar-width: none; }
+    .line code::after { content: ""; display: inline-block; width: 8px; height: 1.05em; vertical-align: -2px; margin-left: 2px; background: var(--lav); animation: blink 1s steps(2) infinite; }
+    .after { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 14px; }
+    .after > div { padding: 18px 20px; border: 1px solid var(--line); border-radius: 14px; font-size: 14px; color: var(--soft); background: rgba(27,27,30,.6); }
+    .after b { color: var(--text); font-weight: 500; display: block; margin-bottom: 4px; }
+    .after code { font-size: 12px; color: var(--lav2); word-break: break-all; }
+
+    /* FAQ */
+    .faq details { border-bottom: 1px solid var(--line); }
+    .faq summary { cursor: pointer; list-style: none; display: grid; grid-template-columns: 56px 1fr 24px; align-items: baseline; padding: 22px 0; font-size: 19px; transition: color .2s; }
+    .faq summary::-webkit-details-marker { display: none; }
+    .faq summary:hover { color: var(--lav2); }
+    .faq summary .q { font: 12px var(--mono); color: var(--muted); }
+    .faq summary::after { content: "+"; color: var(--lav); font-size: 24px; line-height: 1; transition: transform .4s var(--ease); justify-self: end; }
+    .faq details[open] summary::after { transform: rotate(45deg); }
+    .faq details p { margin: -8px 0 22px 56px; color: var(--soft); max-width: 720px; }
+    .faq code { font-size: 13px; color: var(--lav2); }
+
+    /* About */
+    .about { display: grid; grid-template-columns: 220px 1fr; gap: 48px; align-items: center; }
+    .avatar { position: relative; width: 220px; height: 220px; }
+    .avatar img { width: 100%; height: 100%; object-fit: cover; border-radius: 28px; display: block; position: relative; z-index: 1; }
+    .avatar::before { content: ""; position: absolute; inset: 0; border-radius: 28px; border: 1px solid var(--lav); transform: translate(10px, 10px); }
+    .avatar .tag { position: absolute; z-index: 2; left: -10px; bottom: 18px; font: 500 11px var(--mono); background: var(--lav); color: var(--on); padding: 4px 9px; border-radius: 6px; transform: rotate(-4deg); }
+    .about h2 { margin-bottom: 6px; }
+    .role { font: 12.5px var(--mono); color: var(--muted); margin-bottom: 18px; }
+    .about p { margin: 0 0 12px; color: var(--soft); max-width: 640px; font-size: 17px; }
+    .ai { display: inline-flex; align-items: center; gap: 10px; margin-top: 8px; font: 12.5px var(--mono); color: var(--soft); border: 1px dashed rgba(182,166,240,.4); padding: 8px 12px; border-radius: 8px; }
+    .ai i { font-style: normal; color: var(--lav); }
+
+    /* End card */
+    #socials { padding-bottom: 40px; }
+    .latest { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px; }
+    .vid { padding: 12px; border-radius: 18px; border: 1px solid var(--line); background: #161618; }
+    .vh { display: flex; align-items: baseline; gap: 10px; padding: 4px 6px 12px; }
+    .vh .lt { font: 11px var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+    .vh .lt::before { content: ""; display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: #FF0033; margin-right: 8px; vertical-align: 1px; }
+    .vh b { font: 400 26px/1 var(--serif); }
+    .vh a { margin-left: auto; font: 12px var(--mono); color: var(--soft); white-space: nowrap; }
+    .vh a:hover { color: var(--lav); }
+    .vf { position: relative; aspect-ratio: 16 / 9; border-radius: 10px; overflow: hidden; background: #0C0C0E; }
+    .vf iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+    .endcard { display: grid; grid-template-columns: repeat(4, 1fr); grid-auto-rows: 132px; gap: 12px; }
+    .s { position: relative; overflow: hidden; display: flex; flex-direction: column; justify-content: space-between; padding: 20px; border-radius: 18px; border: 1px solid var(--line); background: #161618; color: var(--text); text-align: left; font: inherit; cursor: pointer; transition: border-color .4s, transform .5s var(--ease); }
+    .s::before { content: ""; position: absolute; inset: 0; background: var(--c); opacity: .16; transform: translateY(101%); transition: transform .55s var(--ease); }
+    .s:hover, .s:focus-visible { border-color: var(--c); color: var(--text); transform: translateY(-3px); outline: none; }
+    .s:hover::before, .s:focus-visible::before { transform: none; }
+    .s > * { position: relative; }
+    .s .top { display: flex; justify-content: space-between; align-items: flex-start; }
+    .s svg.i { width: 30px; height: 30px; color: var(--soft); transition: color .3s; }
+    .s:hover svg.i { color: var(--c2, var(--c)); }
+    .s .ar { font-size: 18px; color: var(--muted); transition: transform .5s var(--ease), color .3s; }
+    .s:hover .ar { transform: translate(3px, -3px); color: var(--text); }
+    .s b { display: block; font-weight: 500; font-size: 17px; }
+    .s small { font: 12px var(--mono); color: var(--muted); }
+    .s.yt { grid-column: span 2; grid-row: span 2; padding: 28px; }
+    .s.yt svg.i { width: 56px; height: 56px; }
+    .s.yt b { font-family: var(--serif); font-weight: 400; font-size: 52px; line-height: 1; margin-bottom: 8px; }
+    .s .subs { display: inline-flex; align-items: center; gap: 8px; height: 36px; padding: 0 16px; border-radius: 99px; background: #FF0033; color: #fff; font-weight: 500; font-size: 14px; }
+    .s.wide { grid-column: span 2; }
+    .gaming { grid-column: span 2; display: grid; grid-template-columns: auto 1fr 1fr; gap: 12px; align-items: stretch; padding: 12px; border-radius: 18px; border: 1px dashed rgba(182,166,240,.35); }
+    .gaming .gl { display: flex; flex-direction: column; justify-content: center; padding: 0 10px; font: 11px var(--mono); color: var(--muted); text-transform: uppercase; letter-spacing: .08em; }
+    .gaming .gl b { font: 400 30px/1 var(--serif); color: var(--lav); text-transform: none; letter-spacing: 0; margin-top: 4px; }
+    .gaming .s { padding: 14px 16px; border-radius: 12px; }
+    .gaming .s svg.i { width: 24px; height: 24px; }
+    .gaming .s b { font-size: 15px; }
+
+    footer { margin-top: 90px; padding: 36px 0 56px; border-top: 1px solid var(--line); color: var(--muted); font-size: 14px; }
+    footer .wrap { display: flex; justify-content: space-between; gap: 20px; flex-wrap: wrap; align-items: center; }
+    footer .fl { display: flex; align-items: center; gap: 10px; }
+    footer a { color: var(--soft); }
+
+    .reveal { opacity: 0; transform: translateY(24px); transition: opacity 1s var(--ease), transform 1s var(--ease); }
+    .reveal.in { opacity: 1; transform: none; }
+
+    @media (max-width: 980px) {
+      .hero .wrap, .demo { grid-template-columns: 1fr; }
+      .ed { max-width: 520px; }
+      nav .links { display: none; }
+      .gh { margin-left: auto; }
+      .tl-row { grid-template-columns: 44px 1fr; }
+      .tl-row .tr, .tl-head .ticks, .ph { display: none; }
+      .nm { border-right: 0; }
+      .ess { grid-template-columns: repeat(2, 1fr); }
+      .why { grid-template-columns: 1fr 1fr; }
+      .latest { grid-template-columns: 1fr; }
+      .cmp { overflow-x: auto; }
+      .cmp table { min-width: 620px; }
+      .after { grid-template-columns: 1fr; }
+      .about { grid-template-columns: 1fr; gap: 32px; }
+      .endcard { grid-template-columns: repeat(2, 1fr); grid-auto-rows: auto; }
+      .s { min-height: 120px; }
+      .s.yt { grid-row: span 1; min-height: 220px; }
+      .gaming { grid-template-columns: 1fr 1fr; }
+      .gaming .gl { grid-column: span 2; padding: 4px 6px; }
+      .lane { grid-template-columns: 1fr; gap: 8px; }
+      .frame { height: 540px; }
+    }
+    @media (max-width: 520px) {
+      .wrap { padding: 0 18px; }
+      .tc { font-size: 11px; padding: 3px 7px; white-space: nowrap; }
+      .tc::before { margin-right: 5px; }
+      nav .wrap { gap: 12px; }
+      .ed-top span { display: none; }
+      .btn { padding: 0 18px; }
+      .faq summary { grid-template-columns: 40px 1fr 24px; font-size: 17px; }
+      .faq details p { margin-left: 40px; }
+      .endcard, .gaming { grid-template-columns: 1fr; }
+      .why { grid-template-columns: 1fr; }
+      .why > div { padding: 22px 20px; }
+      .s.wide, .s.yt, .gaming, .gaming .gl { grid-column: auto; }
+      .pane { padding: 18px; font-size: 13px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      *, *::before, *::after { animation: none !important; }
+      .reveal, .reveal.in { opacity: 1; transform: none; transition: none; }
+    }
+
+    /* Antikit: sibling link, hero panel (Setup, Split, Align), Create cards */
+    .logo { letter-spacing: .04em; font-size: 17px; }
+    .sib { display: inline-flex; align-items: center; gap: 7px; height: 28px; padding: 0 11px; border-radius: 99px; border: 1px solid var(--line2); color: var(--soft); font: 12px var(--mono); white-space: nowrap; transition: border-color .2s, color .2s; }
+    .sib:hover { border-color: var(--lav); color: var(--text); }
+    .sib img { width: 16px; height: 16px; }
+    .acts { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+    .acts .mini.on { background: var(--lav); border-color: var(--lav); color: var(--on); }
+    .box { position: relative; height: 330px; margin-top: 10px; border-radius: 12px; background: #141416; border: 1px solid var(--line); overflow: hidden; }
+    .mode { position: absolute; inset: 0; opacity: 0; visibility: hidden; transition: opacity .35s, visibility .35s; }
+    .mode.on { opacity: 1; visibility: visible; }
+    .prow { position: absolute; left: 10px; right: 12px; height: 22px; display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--text); white-space: nowrap; transition: top .6s var(--ease), padding-left .6s var(--ease), opacity .45s, transform .6s var(--ease); }
+    .prow svg { width: 14px; height: 14px; flex: none; fill: none; stroke: var(--soft); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+    .prow.dir svg { stroke: var(--lav); }
+    .prow .tg { margin-left: auto; font: 10.5px var(--mono); color: var(--muted); transition: opacity .3s; }
+    .prow .tg.live { color: var(--lav); }
+    .prow.un > span:not(.tg) { color: var(--muted); }
+    .prow.hide { opacity: 0; pointer-events: none; }
+    .prow.gone { opacity: 0; transform: translateX(18px); }
+    .prow.new { animation: newrow 1.2s var(--ease); }
+    @keyframes newrow { 0% { background: rgba(182,166,240,.22); } 100% { background: transparent; } }
+    .say { position: absolute; left: 10px; right: 10px; bottom: 10px; min-height: 30px; padding: 6px 12px; border-radius: 8px; background: rgba(182,166,240,.1); border: 1px solid rgba(182,166,240,.3); color: var(--lav2); font-size: 12.5px; line-height: 1.4; opacity: 0; transform: translateY(8px); transition: opacity .35s, transform .5s var(--ease); pointer-events: none; z-index: 3; }
+    .say.on { opacity: 1; transform: none; }
+    .viewer { position: absolute; left: 10px; right: 10px; top: 10px; height: 118px; border-radius: 8px; background: #0E0E10; border: 1px solid var(--line); display: flex; align-items: center; justify-content: center; font: 600 34px/1 Inter, sans-serif; letter-spacing: .01em; color: var(--text); white-space: pre; }
+    .viewer .w, .viewer .c { display: inline-block; border-radius: 3px; outline: 1px dashed transparent; outline-offset: 3px; transition: outline-color .3s; }
+    .viewer .w:first-child { color: var(--lav); }
+    .viewer.by-w .w, .viewer.by-c .c { outline-color: rgba(182,166,240,.55); }
+    .tlines { position: absolute; left: 10px; right: 10px; top: 138px; }
+    .tlr { display: grid; grid-template-columns: 22px 1fr 46%; align-items: center; height: 14px; margin-bottom: 1px; font: 10.5px var(--mono); color: var(--soft); opacity: 0; transform: translateX(-8px); transition: opacity .35s, transform .5s var(--ease); }
+    .tlr.in { opacity: 1; transform: none; }
+    .tlr .ix { color: var(--muted); }
+    .tlr .ln b { color: var(--lav); font-weight: 500; margin-right: 6px; }
+    .tlr .lb { height: 9px; border-radius: 3px; background: rgba(182,166,240,.18); border: 1px solid rgba(182,166,240,.45); }
+    .comp { position: absolute; left: 50%; top: 22px; width: 78%; aspect-ratio: 16 / 9; transform: translateX(-50%); border: 1px solid var(--line2); border-radius: 4px; background: repeating-linear-gradient(90deg, rgba(255,255,255,.035) 0 1px, transparent 1px 12.5%), repeating-linear-gradient(0deg, rgba(255,255,255,.035) 0 1px, transparent 1px 25%), #0E0E10; }
+    .lay { position: absolute; width: 28%; height: 30%; border-radius: 6px; background: rgba(182,166,240,.2); border: 1px solid var(--lav); padding: 4px 7px; font: 600 11px Inter, sans-serif; color: var(--lav2); transition: left .7s var(--ease), top .7s var(--ease); z-index: 1; }
+    .anc { position: absolute; width: 14px; height: 14px; margin: -7px 0 0 -7px; transition: left .6s var(--ease), top .6s var(--ease); }
+    .anc::before, .anc::after { content: ""; position: absolute; background: var(--text); }
+    .anc::before { left: 6px; top: 0; width: 2px; height: 14px; }
+    .anc::after { top: 6px; left: 0; height: 2px; width: 14px; }
+    .pt { position: absolute; width: 22px; height: 22px; margin: -11px 0 0 -11px; border-radius: 50%; border: 0; background: none; cursor: pointer; z-index: 2; padding: 0; }
+    .pt::before { content: ""; position: absolute; inset: 6px; border-radius: 50%; border: 1.5px solid var(--lav); background: #141416; transition: background .2s, transform .3s var(--ease); }
+    .pt:hover::before, .pt:focus-visible::before { background: var(--lav); transform: scale(1.2); }
+    .pt:focus-visible { outline: none; }
+
+    /* Create cards (like Antik's essentials) */
+    .ess { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1px; background: var(--line); border: 1px solid var(--line); border-radius: 16px; overflow: hidden; }
+    .e { background: #151517; padding: 18px; color: inherit; transition: background .3s; outline: none; }
+    .e:hover, .e:focus-visible { background: #1B1B1E; }
+    .e svg { width: 26px; height: 26px; display: block; fill: none; stroke: var(--soft); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; transition: stroke .3s; }
+    .e:hover svg, .e:focus-visible svg { stroke: var(--lav); }
+    .trk { position: relative; height: 26px; margin: 16px 0 12px; border-radius: 5px; background: rgba(255,255,255,.03); }
+    .trk .sl { position: absolute; left: 18%; width: 64%; top: 15px; height: 8px; border-radius: 3px; background: rgba(255,255,255,.1); }
+    .trk .nw { position: absolute; left: 18%; width: 0; top: 3px; height: 8px; border-radius: 3px; background: var(--lav); box-shadow: 0 0 14px -2px var(--lav); transition: width .8s var(--ease); }
+    .e:hover .nw, .e:focus-visible .nw { width: 64%; }
+    .e span { display: block; font-weight: 500; font-size: 15px; }
+    .e code { font-size: 11.5px; color: var(--muted); }
+    nav .links a, .tc { white-space: nowrap; }
+    @media (max-width: 1180px) { .sib { display: none; } nav .links { gap: 16px; } }
+    @media (max-width: 980px) { .ess { grid-template-columns: repeat(2, 1fr); } }
+    @media (max-width: 520px) { .viewer { font-size: 26px; } .comp { width: 90%; } .box { height: 362px; } }
+  </style>
+</head>
+<body>
+
+  <nav>
+    <div class="wrap">
+      <a class="logo" href="#top"><img src="logo.svg" width="26" height="26" alt="">Antikit</a>
+      <span class="tc" id="tc" title="Scroll timecode">00:00:00:00</span>
+      <div class="links">
+        <a href="#features">Features</a>
+        <a href="#why">Why Antikit</a>
+        <a href="#demo">Demo</a>
+        <a href="#install">Install</a>
+        <a href="#faq">FAQ</a>
+        <a href="#about">About</a>
+        <a href="#socials">Socials</a>
+      </div>
+      <a class="gh" href="https://github.com/Bxldia/antikit">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M12 .5a11.5 11.5 0 0 0-3.6 22.4c.6.1.8-.3.8-.6v-2c-3.2.7-3.9-1.5-3.9-1.5-.5-1.3-1.3-1.7-1.3-1.7-1-.7.1-.7.1-.7 1.2.1 1.8 1.2 1.8 1.2 1 1.8 2.8 1.3 3.5 1 .1-.8.4-1.3.7-1.6-2.6-.3-5.3-1.3-5.3-5.7 0-1.3.5-2.3 1.2-3.1-.1-.3-.5-1.5.1-3.1 0 0 1-.3 3.2 1.2a11 11 0 0 1 5.8 0C17.3 4.9 18.3 5.2 18.3 5.2c.6 1.6.2 2.8.1 3.1.8.8 1.2 1.9 1.2 3.1 0 4.4-2.7 5.4-5.3 5.7.4.4.8 1.1.8 2.2v3.2c0 .3.2.7.8.6A11.5 11.5 0 0 0 12 .5z"/></svg>
+        GitHub
+      </a>
+    </div>
+  </nav>
+
+  <header class="hero" id="top">
+    <div class="wrap">
+      <div>
+        <div class="k"><b>00:00:00:00</b> Free project toolkit for After Effects</div>
+        <h1>Projects,<span class="l2"><em>finally</em> tidy.</span></h1>
+        <p class="lead">A free panel for After Effects, made by an editor for editors. <b>Folders, clean up, new layers, aligning, label colours and text splitting: one click each, one undo each.</b></p>
+        <div class="ctas">
+          <a class="btn p" href="#install">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>
+            Install Antikit
+          </a>
+          <a class="btn g" href="#demo">Try the real panel &darr;</a>
+        </div>
+        <p class="fine">No account &middot; no license key &middot; no email &middot; from the maker of <a href="https://bxldia.github.io/antik/">Antik</a></p>
+      </div>
+
+      <div class="ed" id="ed">
+        <div class="ed-top"><b id="hname">Setup</b><span id="hhint">click a tool</span></div>
+        <div class="acts" id="acts"></div>
+        <div class="box" id="box">
+          <div class="mode on" id="m-setup" aria-label="Example project"></div>
+          <div class="mode" id="m-split">
+            <div class="viewer" id="viewer" aria-label="Example text layer"></div>
+            <div class="tlines" id="tlines"></div>
+          </div>
+          <div class="mode" id="m-align">
+            <div class="comp" id="comp"><div class="lay" id="lay">Logo<span class="anc" id="anc"></span></div></div>
+          </div>
+          <div class="say" id="say" role="status" aria-live="polite"></div>
+        </div>
+        <div class="chips" id="chips"></div>
+      </div>
+    </div>
+  </header>
+
+  <div class="ruler">
+    <div class="wrap">
+      <span><i>v</i>0.1.0</span>
+      <span><i>AE</i>2024 and newer</span>
+      <span><i>&#10003;</i>Windows</span>
+      <span><i>&#9675;</i>macOS in testing</span>
+      <span><i>&#169;</i>MIT, open source</span>
+      <span><i>&#9679;</i>Split checked pixel by pixel in AE</span>
+    </div>
+  </div>
+
+  <section id="features">
+    <div class="wrap">
+      <div class="reveal">
+        <div class="k"><b>00:00:03:00</b> Features</div>
+        <h2>The boring parts, <em>done.</em></h2>
+        <p class="sub">Every edit starts with the same chores: folders, cleaning up, new layers, lining things up. Antikit puts the ones you repeat every day into one calm panel, and leaves the rest of After Effects alone.</p>
+      </div>
+      <div class="tl reveal" id="tl">
+        <div class="tl-row tl-head"><span>#</span><span>Layer name</span><span class="ticks"><span>0s</span><span>1s</span><span>2s</span><span>3s</span><span>4s</span><span>5s</span></span></div>
+        <div class="tl-row" style="--c:#B6A6F0;--s:2%;--e:28%"><span class="num">01</span><div class="nm"><h3>Folders &amp; auto-sort</h3><p>One click builds Scenes &rsaquo; Visuals, Audio &rsaquo; Sound Design and Compositions. New comps sort themselves into Compositions.</p></div><div class="tr"><span class="bar"></span><span class="kf" style="left:2%"></span><span class="kf" style="left:28%"></span></div></div>
+        <div class="tl-row" style="--c:#E8C468;--s:12%;--e:40%"><span class="num">02</span><div class="nm"><h3>Clean up</h3><p>Deletes what the active comp doesn't use, after telling you what and how much. One Undo brings it all back.</p></div><div class="tr"><span class="bar"></span><span class="kf" style="left:12%"></span><span class="kf" style="left:40%"></span></div></div>
+        <div class="tl-row" style="--c:#7FD1C1;--s:24%;--e:52%"><span class="num">03</span><div class="nm"><h3>Precomp &middot; Decomp &middot; Rename</h3><p>Precomp the selection, unpack a precomp with timing, parents and expressions intact, rename layers as Name 01, 02 &hellip;</p></div><div class="tr"><span class="bar"></span><span class="kf" style="left:24%"></span><span class="kf" style="left:52%"></span></div></div>
+        <div class="tl-row" style="--c:#E79AB8;--s:36%;--e:62%"><span class="num">04</span><div class="nm"><h3>Create</h3><p>Text, Solid, Adjustment, Null, Shape, Camera, Light: as long as your selection and right above it.</p></div><div class="tr"><span class="bar"></span><span class="kf" style="left:36%"></span><span class="kf" style="left:62%"></span></div></div>
+        <div class="tl-row" style="--c:#8DB7F0;--s:48%;--e:74%"><span class="num">05</span><div class="nm"><h3>Align</h3><p>Nine points. The layer's real centre lands on the point, even rotated, scaled or parented. Or move just the anchor.</p></div><div class="tr"><span class="bar"></span><span class="kf" style="left:48%"></span><span class="kf" style="left:74%"></span></div></div>
+        <div class="tl-row" style="--c:#F0A77F;--s:58%;--e:84%"><span class="num">06</span><div class="nm"><h3>Labels</h3><p>Colour layers or project items in one click. Your own colours and names go straight into After Effects.</p></div><div class="tr"><span class="bar"></span><span class="kf" style="left:58%"></span><span class="kf" style="left:84%"></span></div></div>
+        <div class="tl-row" style="--c:#C7E07A;--s:68%;--e:96%"><span class="num">07</span><div class="nm"><h3>Split &amp; Merge text</h3><p>One layer per word or letter, pixel-exact. Keyframes and text animators keep working. Merge puts it back together.</p></div><div class="tr"><span class="bar"></span><span class="kf" style="left:68%"></span><span class="kf" style="left:96%"></span></div></div>
+        <div class="tl-row" style="--c:#9FD8F0;--s:10%;--e:90%"><span class="num">08</span><div class="nm"><h3>Make it yours</h3><p>Drag sections around, put two side by side, pull them bigger or smaller, hide what you don't need. Your accent, your background photo.</p></div><div class="tr"><span class="bar"></span><span class="kf" style="left:10%"></span><span class="kf" style="left:90%"></span></div></div>
+        <div class="ph" aria-hidden="true"><i style="left:55%"></i></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="why">
+    <div class="wrap">
+      <div class="reveal">
+        <div class="k"><b>00:00:08:15</b> Why Antikit</div>
+        <h2>What Antikit does <em>better.</em></h2>
+        <p class="sub">There are big toolkits for After Effects already, most of them paid and full of tools you never touch. Antikit is the opposite: a few everyday tools, free, and a joy to use.</p>
+      </div>
+      <div class="why reveal">
+        <div><span class="n">01</span><h3>Free, for real</h3><p>No license key, no account, no subscription, no email. The whole code is open source under MIT, so anyone can check what it does.</p></div>
+        <div><span class="n">02</span><h3>Installed in one line</h3><p>No ZXP installer, no admin rights, no Discord server to join. Updating is the same line again, and your layout stays.</p></div>
+        <div><span class="n">03</span><h3>Pixel-exact splitting</h3><p>Split is checked frame by frame against the original in After Effects: centred, right-aligned and justified text, keyframes, text animators, parents and 3D.</p></div>
+        <div><span class="n">04</span><h3>Try it before you install</h3><p>The live demo on this page is the real panel, not a video. Move sections, resize them and open the settings right in your browser.</p></div>
+        <div><span class="n">05</span><h3>Asks before it deletes</h3><p>Clean up counts first and tells you exactly what goes. Every click is one undo step, and every message has its own Undo button.</p></div>
+        <div><span class="n">06</span><h3>Your panel, your layout</h3><p>Put Align next to Labels, make Setup taller, hide Text if you never split. Antikit follows the panel size you give it in After Effects.</p></div>
+      </div>
+      <div class="cmp reveal">
+        <table>
+          <thead><tr><th></th><th class="a">Antikit</th><th>Paid toolkits</th><th>After Effects alone</th></tr></thead>
+          <tbody>
+            <tr><th>Price</th><td class="a">Free, open source</td><td>Paid, usually with a license key</td><td>Included</td></tr>
+            <tr><th>Install</th><td class="a">One pasted line</td><td>Installer or ZXP and a license</td><td>&ndash;</td></tr>
+            <tr><th>Try before installing</th><td class="a">Live demo in the browser</td><td>Videos</td><td>&ndash;</td></tr>
+            <tr><th>Project folders</th><td class="a">One click, new comps sort themselves</td><td>Some</td><td>By hand</td></tr>
+            <tr><th>Delete unused items</th><td class="a">Shows what and how much, one Undo</td><td>Some</td><td>Remove Unused Footage (footage only)</td></tr>
+            <tr><th>Split text into words or letters</th><td class="a">Pixel-exact, animators keep working</td><td>Some</td><td>Duplicate and delete by hand</td></tr>
+            <tr><th>Your own label colours</th><td class="a">Right in the panel</td><td>Rare</td><td>Preferences &rsaquo; Labels</td></tr>
+            <tr><th>Panel layout</th><td class="a">Move, side by side, resize</td><td>Mostly fixed</td><td>&ndash;</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="honest reveal"><b>Honest note:</b> paid toolkits have many more tools, from shape helpers to expression libraries. Antikit keeps only the ones editors use every day, and does them really well. As of December 2026.</p>
+    </div>
+  </section>
+
+  <section id="demo">
+    <div class="wrap">
+      <div class="reveal">
+        <div class="k"><b>00:00:11:10</b> Live demo</div>
+        <h2>The real panel, <em>right here.</em></h2>
+        <p class="sub">This is Antikit running in your browser with an example project. The buttons only show what they would do; the real work happens inside After Effects. Drag the corner of the frame to see how it responds to its panel size.</p>
+      </div>
+      <div class="demo reveal">
+        <div class="frame">
+          <div class="tab"><b>Antikit</b><a class="pop" href="demo.html" target="_blank" rel="noopener">Open in its own tab &#8599;</a><span style="color:#8F8F8F">&equiv;</span></div>
+          <iframe src="demo.html" title="Antikit live demo" loading="lazy"></iframe>
+        </div>
+        <ol class="tips">
+          <li><span><b>Switch pages</b> with the icons at the top, or <kbd>Ctrl</kbd>+<kbd>1</kbd> / <kbd>2</kbd>: Layers and Text.</span></li>
+          <li><span><b>Drag a section by its title</b> above, below or beside another one.</span></li>
+          <li><span><b>Drag its bottom edge</b> to make it taller. Double-click resets it.</span></li>
+          <li><span><b>Press <kbd>Ctrl</kbd>+<kbd>K</kbd></b> and type a tool name to jump to it.</span></li>
+          <li><span><b>Open the gear</b> for colours, previews, sections and a background photo.</span></li>
+          <li><span><b>Make the frame narrow</b> and watch the panel rearrange itself.</span></li>
+        </ol>
+      </div>
+    </div>
+  </section>
+
+  <section id="create">
+    <div class="wrap">
+      <div class="reveal">
+        <div class="k"><b>00:00:14:00</b> Create</div>
+        <h2>New layers. <em>One click.</em></h2>
+        <p class="sub">Every new layer is as long as your selection and lands right above it. No menus, no dragging it into place. Hover a card to see where it goes.</p>
+      </div>
+      <div class="ess reveal" id="ess"></div>
+    </div>
+  </section>
+
+  <section id="install">
+    <div class="wrap">
+      <div class="reveal">
+        <div class="k"><b>00:00:17:20</b> Install</div>
+        <h2>One line. <em>Done.</em></h2>
+        <p class="sub">No ZXP installer, no admin rights, no account. Paste one line and restart After Effects.</p>
+      </div>
+      <div class="reveal">
+        <div class="term">
+          <div class="term-bar" role="tablist">
+            <button class="on" data-p="win" role="tab" type="button">PowerShell</button>
+            <button data-p="mac" role="tab" type="button">Terminal &middot; macOS</button>
+          </div>
+          <div class="pane on" id="p-win">
+            <p class="c"># 1 &nbsp;<b>Press Win, type PowerShell, press Enter.</b> No admin needed.</p>
+            <p class="c"># 2 &nbsp;<b>Paste this line.</b> It downloads Antikit from GitHub and installs it for your user.</p>
+            <div class="line"><span class="pr">PS&gt;</span><code data-full="irm https://raw.githubusercontent.com/Bxldia/antikit/main/install.ps1 | iex">irm https://raw.githubusercontent.com/Bxldia/antikit/main/install.ps1 | iex</code><button class="mini" data-copy type="button">Copy</button></div>
+            <p class="c"># 3 &nbsp;<b>Restart After Effects</b>, then Window &rsaquo; Extensions &rsaquo; Antikit.</p>
+          </div>
+          <div class="pane" id="p-mac">
+            <p class="c"># 1 &nbsp;<b>Press Cmd+Space, type Terminal, press Return.</b></p>
+            <p class="c"># 2 &nbsp;<b>Paste this line.</b> It installs Antikit for your user.</p>
+            <div class="line"><span class="pr">$</span><code data-full="curl -fsSL https://raw.githubusercontent.com/Bxldia/antikit/main/install.sh | bash">curl -fsSL https://raw.githubusercontent.com/Bxldia/antikit/main/install.sh | bash</code><button class="mini" data-copy type="button">Copy</button></div>
+            <p class="c"># 3 &nbsp;<b>Restart After Effects</b>, then Window &rsaquo; Extensions &rsaquo; Antikit.</p>
+            <p class="c"># &nbsp;&nbsp;&nbsp;Mac is not tested yet. If you try it, please <a href="https://github.com/Bxldia/antikit/issues/new?template=mac_test.md">tell me how it went</a>.</p>
+          </div>
+        </div>
+        <div class="after">
+          <div><b>Update</b>Paste the same line again. Your layout and settings stay.</div>
+          <div><b>Remove</b>Close After Effects, then paste<br>
+            <span data-os="win"><code>Remove-Item -Recurse -Force "$env:APPDATA\Adobe\CEP\extensions\antikit"</code></span>
+            <span data-os="mac" hidden><code>rm -rf ~/Library/Application\ Support/Adobe/CEP/extensions/antikit</code></span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="faq">
+    <div class="wrap faq reveal">
+      <div class="k"><b>00:00:21:05</b> FAQ</div>
+      <h2>Good <em>questions.</em></h2>
+      <details><summary><span class="q">Q.01</span>Is Antikit really free?</summary><p>Yes. No license key, no account, no subscription, no email. The code is open source under the MIT license.</p></details>
+      <details><summary><span class="q">Q.02</span>Which After Effects versions work?</summary><p>After Effects 2024 and newer. Splitting text needs 24.3 or newer, merging 25.1 or newer. Antikit was built and tested on After Effects 2026 (26.2) on Windows.</p></details>
+      <details><summary><span class="q">Q.03</span>Why does the installer change "PlayerDebugMode"?</summary><p>Antikit is not shipped as a signed ZXP package yet. After Effects only loads unsigned panels when this setting is on. It is set for your user only, other panels use the same setting, and it can be switched back at any time. A signed package is planned.</p></details>
+      <details><summary><span class="q">Q.04</span>Can I undo everything?</summary><p>Yes. Every click is one step in After Effects' own undo, so <kbd>Ctrl</kbd>+<kbd>Z</kbd> in AE takes it back. Each message in the panel also has its own Undo button.</p></details>
+      <details><summary><span class="q">Q.05</span>Does Clean up delete files from my disk?</summary><p>No. It only removes items from the project, never files from your computer, and it asks first with a count. Your setup folders stay, and one Undo brings everything back.</p></details>
+      <details><summary><span class="q">Q.06</span>Does Split work with animated text?</summary><p>Yes. Transform keyframes move to a Null called "Controller", and text animators keep running across the pieces, so the result looks exactly like before. Each piece is named after its text.</p></details>
+      <details><summary><span class="q">Q.07</span>Antik or Antikit?</summary><p>Both, they work side by side. <a href="https://bxldia.github.io/antik/">Antik</a> is the graph editor for your keyframe curves; Antikit is the toolkit for everything around them. Same look, two separate panels.</p></details>
+      <details><summary><span class="q">Q.08</span>Was AI used to make Antikit?</summary><p>Yes, openly. I had the idea, the references and the final say on every detail, and AI helped me turn that into code, design and docs. Every line is public on GitHub.</p></details>
+    </div>
+  </section>
+
+  <section id="about">
+    <div class="wrap reveal">
+      <div class="k"><b>00:00:24:10</b> About</div>
+      <div class="about">
+        <div class="avatar"><img src="bel.jpg" alt="Bel (exyzua)" width="220" height="220"><span class="tag">creator</span></div>
+        <div>
+          <h2>Hey, I'm <em>Bel.</em></h2>
+          <div class="role">AMV editor &middot; exyzua &middot; creator of Antik and Antikit</div>
+          <p>I've been editing AMVs for many years, and with every edit I try to get a little better. Along the way, different extensions have helped me simplify my workflow.</p>
+          <p>I always wanted to build something of my own. With the help of AI, I made that possible: first <a href="https://bxldia.github.io/antik/">Antik</a>, the graph editor, and now Antikit, the toolkit for everything around it. Both free for everyone.</p>
+          <span class="ai"><i>&#10022;</i>Made with the help of AI &middot; every line is open on GitHub</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="socials">
+    <div class="wrap">
+      <div class="reveal">
+        <div class="k"><b>00:00:29:29</b> End card</div>
+        <h2>Thanks for <em>watching.</em></h2>
+        <p class="sub">Edits, presets and everything else I make. Come say hi.</p>
+      </div>
+      <div class="latest reveal">
+        <div class="vid">
+          <div class="vh"><span class="lt">Latest edit</span><b>Exyzua</b><a href="https://www.youtube.com/@exyzua" target="_blank" rel="noopener">@exyzua &#8599;</a></div>
+          <div class="vf"><iframe src="https://www.youtube-nocookie.com/embed/videoseries?list=UULFFhWS7e18zE0m8PDVYoeJnw" title="Latest video on Exyzua" loading="lazy" allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div>
+        </div>
+        <div class="vid">
+          <div class="vh"><span class="lt">Latest gaming</span><b>Beldia</b><a href="https://www.youtube.com/@Bxldia" target="_blank" rel="noopener">@Bxldia &#8599;</a></div>
+          <div class="vf"><iframe src="https://www.youtube-nocookie.com/embed/videoseries?list=UULFrTl7nHsI2zJqmkP58p0URg" title="Latest video on Beldia" loading="lazy" allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div>
+        </div>
+      </div>
+      <div class="endcard reveal">
+        <a class="s yt" style="--c:#FF0033" href="https://www.youtube.com/@exyzua" target="_blank" rel="noopener">
+          <span class="top"><svg class="i" viewBox="0 0 24 24" fill="currentColor"><path d="M23 7.2a3 3 0 0 0-2.1-2.1C19 4.6 12 4.6 12 4.6s-7 0-8.9.5A3 3 0 0 0 1 7.2 31 31 0 0 0 .5 12a31 31 0 0 0 .5 4.8 3 3 0 0 0 2.1 2.1c1.9.5 8.9.5 8.9.5s7 0 8.9-.5a3 3 0 0 0 2.1-2.1 31 31 0 0 0 .5-4.8 31 31 0 0 0-.5-4.8zM9.7 15V9l5.8 3-5.8 3z"/></svg><span class="ar">&#8599;</span></span>
+          <span><b>YouTube</b><small>@exyzua &middot; my edits</small></span>
+          <span><span class="subs">Subscribe</span></span>
+        </a>
+        <a class="s" style="--c:#FE2C55;--c2:#25F4EE" href="https://www.tiktok.com/@exyzua" target="_blank" rel="noopener">
+          <span class="top"><svg class="i" viewBox="0 0 24 24" fill="currentColor"><path d="M16.6 2h-3.4v13.4a2.9 2.9 0 1 1-2.9-2.9c.3 0 .6 0 .9.1V9.1a6.3 6.3 0 1 0 5.4 6.3V8.6a7.9 7.9 0 0 0 4.6 1.5V6.7a4.6 4.6 0 0 1-4.6-4.7z"/></svg><span class="ar">&#8599;</span></span>
+          <span><b>TikTok</b><small>@exyzua</small></span>
+        </a>
+        <a class="s" style="--c:#DD2A7B" href="https://www.instagram.com/exyzua/" target="_blank" rel="noopener">
+          <span class="top"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none"/></svg><span class="ar">&#8599;</span></span>
+          <span><b>Instagram</b><small>@exyzua</small></span>
+        </a>
+        <button class="s" style="--c:#5865F2;--c2:#8A93F7" type="button" id="discord" title="Copy Discord username">
+          <span class="top"><svg class="i" viewBox="0 0 24 24" fill="currentColor"><path d="M20.3 4.4A19.8 19.8 0 0 0 15.4 3l-.6 1.3a18.4 18.4 0 0 0-5.6 0L8.6 3a19.7 19.7 0 0 0-4.9 1.4C.6 9 0 13.6.3 18.1a19.9 19.9 0 0 0 6 3l1.3-2a13 13 0 0 1-2-1l.5-.4a14.2 14.2 0 0 0 12 0l.5.4a12.9 12.9 0 0 1-2 1l1.3 2a19.8 19.8 0 0 0 6-3c.5-5.2-.8-9.7-3.6-13.7zM8.5 15.3c-1.2 0-2.2-1.1-2.2-2.4s1-2.4 2.2-2.4 2.2 1.1 2.2 2.4-1 2.4-2.2 2.4zm7 0c-1.2 0-2.2-1.1-2.2-2.4s1-2.4 2.2-2.4 2.2 1.1 2.2 2.4-1 2.4-2.2 2.4z"/></svg><span class="ar">&#10697;</span></span>
+          <span><b>Discord</b><small id="dtext">bxldia &middot; click to copy</small></span>
+        </button>
+        <a class="s" style="--c:#B6A6F0" href="https://payhip.com/exyzua" target="_blank" rel="noopener">
+          <span class="top"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 7h12l-1 13H7L6 7z"/><path d="M9 7a3 3 0 0 1 6 0"/></svg><span class="ar">&#8599;</span></span>
+          <span><b>Payhip</b><small>presets &amp; packs</small></span>
+        </a>
+        <a class="s wide" style="--c:#43E55E" href="https://linktr.ee/exyzua" target="_blank" rel="noopener">
+          <span class="top"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 22V12M12 12l-6-6M12 12l6-6M12 12H4M12 12h8"/></svg><span class="ar">&#8599;</span></span>
+          <span><b>Linktree</b><small>linktr.ee/exyzua &middot; everything in one place</small></span>
+        </a>
+        <div class="gaming">
+          <div class="gl">Gaming as<b>Beldia</b></div>
+          <a class="s" style="--c:#9B5CF6" href="https://guns.lol/beldia" target="_blank" rel="noopener">
+            <span class="top"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="11" rx="5"/><path d="M7 11v3M5.5 12.5h3M15.5 12h.01M18 13.5h.01"/></svg><span class="ar">&#8599;</span></span>
+            <span><b>guns.lol</b><small>/beldia</small></span>
+          </a>
+          <a class="s" style="--c:#E7E9EA" href="https://x.com/Bxldia" target="_blank" rel="noopener">
+            <span class="top"><svg class="i" viewBox="0 0 24 24" fill="currentColor"><path d="M17.8 2.5h3.3l-7.2 8.2 8.5 10.8h-6.6l-5.2-6.8-5.9 6.8H1.4l7.7-8.8L1 2.5h6.8l4.7 6.2 5.3-6.2zm-1.2 17.1h1.8L6.6 4.3H4.6l12 15.3z"/></svg><span class="ar">&#8599;</span></span>
+            <span><b>X</b><small>@Bxldia</small></span>
+          </a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <div class="wrap">
+      <span class="fl"><img src="logo.svg" width="20" height="20" alt="">&copy; 2026 Created by exyzua &middot; MIT License &middot; made with the help of AI</span>
+      <span><a href="https://bxldia.github.io/antik/">Antik</a> &middot; <a href="https://github.com/Bxldia/antikit">GitHub</a> &middot; <a href="https://github.com/Bxldia/antikit/issues">Report a bug</a> &middot; <a href="https://github.com/Bxldia/antikit/blob/main/CHANGELOG.md">Changelog</a></span>
+    </div>
+  </footer>
+
+  <script>
+    (function () {
+      var reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches && !/[?&]motion\b/.test(location.search);
+      var $ = function (id) { return document.getElementById(id); };
+      function copy(text, done) { if (navigator.clipboard) navigator.clipboard.writeText(text).then(done, function () {}); }
+      var EASE = "cubic-bezier(.16,1,.3,1)";
+
+      /* Icons, the same as in the panel */
+      var IC = {
+        dir: '<path d="M3 7.5V18a1.5 1.5 0 0 0 1.5 1.5h15A1.5 1.5 0 0 0 21 18V9a1.5 1.5 0 0 0-1.5-1.5h-7.2L10.5 5h-6A1.5 1.5 0 0 0 3 6.5z"/>',
+        comp: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 9.5h18"/>',
+        vid: '<rect x="3" y="6" width="13" height="12" rx="2"/><path d="M16 10l5-3v10l-5-3"/>',
+        img: '<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-9 9"/>',
+        aud: '<path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/>',
+        sol: '<rect x="4" y="4" width="16" height="16" rx="2"/><path d="M4 14l16-6"/>',
+        Text: '<path d="M5 6h14M12 6v13"/>', Solid: '<rect x="4" y="4" width="16" height="16" rx="2"/>',
+        Adjust: '<circle cx="12" cy="12" r="8"/><path d="M12 4v16"/>', Null: '<rect x="5" y="5" width="14" height="14" rx="1"/>',
+        Shape: '<path d="M12 4l8 15H4z"/>', Camera: '<rect x="3" y="7" width="13" height="10" rx="2"/><path d="M16 11l5-3v8l-5-3"/>',
+        Light: '<circle cx="12" cy="10" r="5"/><path d="M10 18h4M10.5 21h3"/>'
+      };
+      var svg = function (k) { return '<svg viewBox="0 0 24 24" aria-hidden="true">' + IC[k] + "</svg>"; };
+
+      /* ---------- Hero: a small Antikit with an example project ---------- */
+      var say = $("say"), sayT = null, touched = false;
+      function tell(msg) {
+        say.textContent = msg; say.classList.add("on");
+        clearTimeout(sayT); sayT = setTimeout(function () { say.classList.remove("on"); }, 3200);
+      }
+      function quiet() { clearTimeout(sayT); say.classList.remove("on"); }
+
+      /* Setup: Folders and Clean up on an example project */
+      var ROWS = [
+        { k: "d3", n: "Audio", t: "dir" }, { k: "d4", n: "Sound Design", t: "dir" },
+        { k: "d5", n: "Compositions", t: "dir" }, { k: "d1", n: "Scenes", t: "dir" }, { k: "d2", n: "Visuals", t: "dir" },
+        { k: "i7", n: "Black Solid 1", t: "sol", un: 1 }, { k: "i2", n: "intro_clip.mp4", t: "vid" },
+        { k: "i1", n: "Main Comp", t: "comp", live: 1 }, { k: "i4", n: "old_take.mp4", t: "vid", un: 1 },
+        { k: "i5", n: "overlay.png", t: "img" }, { k: "i6", n: "Precomp 1", t: "comp" }, { k: "i3", n: "song.wav", t: "aud" }
+      ];
+      var LAYOUT = {
+        messy: [["i7", 0], ["i2", 0], ["i1", 0], ["i4", 0], ["i5", 0], ["i6", 0], ["i3", 0]],
+        sorted: [["d3", 0], ["d4", 1], ["d5", 0], ["i1", 1], ["i6", 1], ["d1", 0], ["d2", 1], ["i7", 0], ["i2", 0], ["i4", 0], ["i5", 0], ["i3", 0]]
+      };
+      var proj = $("m-setup"), rowEl = {}, folders = false, cleaned = false;
+      ROWS.forEach(function (r) {
+        var d = document.createElement("div");
+        d.className = "prow hide" + (r.t === "dir" ? " dir" : "") + (r.un ? " un" : "");
+        d.innerHTML = svg(r.t) + "<span>" + r.n + "</span>" + (r.live ? '<span class="tg live">in timeline</span>' : r.un ? '<span class="tg">unused</span>' : "");
+        d.style.top = "8px";
+        proj.appendChild(d); rowEl[r.k] = d;
+      });
+      function place() {
+        var list = (folders ? LAYOUT.sorted : LAYOUT.messy).filter(function (x) { return !(cleaned && /^i[47]$/.test(x[0])); });
+        var shown = {};
+        list.forEach(function (x, i) {
+          var el = rowEl[x[0]]; shown[x[0]] = 1;
+          el.style.top = (8 + i * 22) + "px"; el.style.paddingLeft = (x[1] * 18) + "px";
+          el.classList.remove("hide", "gone");
+        });
+        Object.keys(rowEl).forEach(function (k) { if (!shown[k] && !rowEl[k].classList.contains("gone")) rowEl[k].classList.add("hide"); });
+      }
+      function doFolders() {
+        if (folders) { tell("The folders are already there. New comps still land in Compositions."); return; }
+        folders = true; place();
+        ["d1", "d2", "d3", "d4", "d5"].forEach(function (k) { var el = rowEl[k]; el.classList.remove("new"); void el.offsetWidth; if (!reduce) el.classList.add("new"); });
+        tell("5 folders created · 2 comps moved to Compositions");
+      }
+      function doClean() {
+        if (cleaned) { tell("Nothing unused – project is clean"); return; }
+        cleaned = true;
+        ["i4", "i7"].forEach(function (k) { rowEl[k].classList.add("gone"); });
+        setTimeout(place, reduce ? 0 : 380);
+        tell("Deleted 2 unused items · your folders stay · one Undo brings them back");
+      }
+      function resetSetup() {
+        folders = false; cleaned = false;
+        Object.keys(rowEl).forEach(function (k) { rowEl[k].classList.remove("gone", "new"); });
+        place(); quiet();
+      }
+
+      /* Split: one text layer into words or letters, and back */
+      var TXT = "Make it move", viewer = $("viewer"), tlines = $("tlines"), splitBy = 0;
+      viewer.innerHTML = "<span>" + TXT.split(" ").map(function (w) {
+        return '<span class="w">' + w.split("").map(function (c) { return '<span class="c">' + c + "</span>"; }).join("") + "</span>";
+      }).join(" ") + "</span>";
+      function layers() {
+        if (splitBy === 1) return TXT.split(" ");
+        if (splitBy === 2) return TXT.replace(/ /g, "").split("");
+        return [TXT];
+      }
+      function drawLines() {
+        tlines.innerHTML = layers().map(function (n, i) {
+          return '<div class="tlr"><span class="ix">' + (i + 1) + '</span><span class="ln"><b>T</b>' + n + '</span><span class="lb"></span></div>';
+        }).join("");
+        [].forEach.call(tlines.children, function (r, i) { setTimeout(function () { r.classList.add("in"); }, reduce ? 0 : 30 + i * 35); });
+      }
+      function split(by) {
+        var was = layers().length;
+        splitBy = by;
+        viewer.classList.toggle("by-w", by === 1); viewer.classList.toggle("by-c", by === 2);
+        drawLines();
+        if (!by) { tell(was > 1 ? "Merged " + was + " layers into one text layer" : "Already one text layer"); return; }
+        var n = layers().length;
+        tell("Split into " + n + " layers, named after their text · pixel-exact · one Undo");
+        if (reduce || !viewer.animate) return;
+        [].forEach.call(viewer.querySelectorAll(by === 1 ? ".w" : ".c"), function (el, i) {
+          el.animate([{ transform: "translateY(18px)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 650, delay: 250 + i * (by === 1 ? 110 : 55), easing: EASE, fill: "backwards" });
+        });
+      }
+
+      /* Align: nine points, layer centre or anchor point */
+      var comp = $("comp"), lay = $("lay"), anc = $("anc"), byAnchor = false;
+      var POS = [[0, 0], [.5, 0], [1, 0], [0, .5], [.5, .5], [1, .5], [0, 1], [.5, 1], [1, 1]];
+      var PN = ["top left", "top", "top right", "left", "centre", "right", "bottom left", "bottom", "bottom right"];
+      var L = { cx: .68, cy: .64, ax: .5, ay: .5 };
+      function drawLay() {
+        lay.style.left = (L.cx * 100 - 14) + "%"; lay.style.top = (L.cy * 100 - 15) + "%";
+        anc.style.left = (L.ax * 100) + "%"; anc.style.top = (L.ay * 100) + "%";
+      }
+      POS.forEach(function (p, i) {
+        var b = document.createElement("button"); b.type = "button"; b.className = "pt";
+        b.style.left = (p[0] * 100) + "%"; b.style.top = (p[1] * 100) + "%";
+        b.setAttribute("aria-label", "Align to " + PN[i]); b.title = PN[i].charAt(0).toUpperCase() + PN[i].slice(1);
+        b.addEventListener("click", function () {
+          touched = true;
+          if (byAnchor) { L.ax = p[0]; L.ay = p[1]; tell("Anchor point → " + PN[i] + " of the layer · the layer stays where it is"); }
+          else { L.cx = p[0]; L.cy = p[1]; tell("Layer centre → " + PN[i] + " of the comp"); }
+          drawLay();
+        });
+        comp.appendChild(b);
+      });
+
+      /* Modes and their buttons */
+      var MODES = [
+        { id: "setup", name: "Setup", hint: "click a tool", acts: [["Folders", doFolders], ["Clean up", doClean], ["Reset", resetSetup]] },
+        { id: "split", name: "Text", hint: "split a text layer", acts: [["Words", function () { split(1); }], ["Letters", function () { split(2); }], ["Merge", function () { split(0); }]] },
+        { id: "align", name: "Align", hint: "click a point", acts: [["Layer centre", function () { byAnchor = false; marks(); }, function () { return !byAnchor; }], ["Anchor point", function () { byAnchor = true; marks(); }, function () { return byAnchor; }], ["Reset", function () { L = { cx: .68, cy: .64, ax: .5, ay: .5 }; drawLay(); quiet(); }]] }
+      ];
+      var mode = 0, actBtns = [];
+      function marks() { MODES[mode].acts.forEach(function (a, i) { if (a[2]) actBtns[i].classList.toggle("on", a[2]()); }); }
+      function go(m) {
+        mode = m; var M = MODES[m];
+        $("hname").textContent = M.name; $("hhint").textContent = M.hint;
+        document.querySelectorAll(".mode").forEach(function (el) { el.classList.toggle("on", el.id === "m-" + M.id); });
+        document.querySelectorAll("#chips button").forEach(function (b, i) { b.classList.toggle("on", i === m); });
+        var acts = $("acts"); acts.innerHTML = ""; actBtns = [];
+        M.acts.forEach(function (a) {
+          var b = document.createElement("button"); b.type = "button"; b.className = "mini"; b.textContent = a[0];
+          b.addEventListener("click", function () { touched = true; a[1](); });
+          acts.appendChild(b); actBtns.push(b);
+        });
+        marks(); quiet();
+      }
+      MODES.forEach(function (M, i) {
+        var b = document.createElement("button"); b.type = "button"; b.textContent = M.name;
+        b.addEventListener("click", function () { touched = true; go(i); });
+        $("chips").appendChild(b);
+      });
+      place(); drawLines(); drawLay(); go(0);
+      // once the panel is in view and nobody has clicked yet: show Folders by itself
+      new IntersectionObserver(function (es, o) {
+        if (!es[0].isIntersecting) return;
+        o.disconnect();
+        setTimeout(function () { if (!touched && mode === 0 && !folders) doFolders(); }, 1400);
+      }, { threshold: .6 }).observe($("ed"));
+
+      /* ---------- Create cards ---------- */
+      var CR = [["Text", "right above the selection"], ["Solid", "colour from the menu"], ["Adjust", "covers what's below"], ["Null", "parents the selection"],
+                ["Shape", "empty, ready to draw"], ["Camera", "AE's dialog, then fitted"], ["Light", "AE's dialog, then fitted"], ["Precomp", "lands in Compositions"]];
+      CR.forEach(function (c) {
+        var d = document.createElement("div"); d.className = "e"; d.tabIndex = 0;
+        d.innerHTML = svg(c[0] === "Precomp" ? "comp" : c[0]) + '<div class="trk"><i class="nw"></i><i class="sl"></i></div><span>' + c[0] + "</span><code>" + c[1] + "</code>";
+        $("ess").appendChild(d);
+      });
+
+      /* ---------- Install: tabs, typing, copy ---------- */
+      function typeIn(code) {
+        if (reduce || code.dataset.typed) return;
+        code.dataset.typed = 1;
+        var full = code.dataset.full, i = 0;
+        code.textContent = "";
+        (function tick() { i += 2; code.textContent = full.slice(0, i); if (i < full.length) setTimeout(tick, 16); })();
+      }
+      var seen = false;
+      function show(p) {
+        document.querySelectorAll(".term-bar button").forEach(function (x) { x.classList.toggle("on", x.dataset.p === p); });
+        document.querySelectorAll(".pane").forEach(function (x) { x.classList.toggle("on", x.id === "p-" + p); });
+        document.querySelectorAll("[data-os]").forEach(function (x) { x.hidden = x.dataset.os !== p; });
+        if (seen) typeIn(document.querySelector("#p-" + p + " code"));
+      }
+      document.querySelectorAll(".term-bar button").forEach(function (b) { b.addEventListener("click", function () { show(b.dataset.p); }); });
+      document.querySelectorAll("[data-copy]").forEach(function (b) {
+        b.addEventListener("click", function () {
+          copy(b.parentNode.querySelector("code").dataset.full, function () { b.textContent = "Copied"; setTimeout(function () { b.textContent = "Copy"; }, 1400); });
+        });
+      });
+      if (/Mac/i.test(navigator.platform)) show("mac");
+      new IntersectionObserver(function (es, o) {
+        if (es[0].isIntersecting) { seen = true; typeIn(document.querySelector(".pane.on code")); o.disconnect(); }
+      }, { threshold: .5 }).observe(document.querySelector(".term"));
+
+      $("discord").addEventListener("click", function () {
+        var t = $("dtext");
+        copy("bxldia", function () { t.textContent = "Copied: bxldia"; setTimeout(function () { t.innerHTML = "bxldia &middot; click to copy"; }, 1600); });
+      });
+
+      /* Scroll: nav timecode */
+      var tc = $("tc");
+      var pad = function (n) { return (n < 10 ? "0" : "") + n; };
+      var ticking = false;
+      function onScroll() {
+        ticking = false;
+        var max = document.documentElement.scrollHeight - innerHeight, p = max > 0 ? Math.min(1, scrollY / max) : 0;
+        var fr = Math.round(p * 899);
+        tc.textContent = "00:00:" + pad(Math.floor(fr / 30)) + ":" + pad(fr % 30);
+      }
+      window.addEventListener("scroll", function () { if (!ticking) { ticking = true; requestAnimationFrame(onScroll); } }, { passive: true });
+      onScroll();
+
+      /* Reveal on scroll */
+      var io = new IntersectionObserver(function (es) {
+        es.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); } });
+      }, { threshold: .12 });
+      document.querySelectorAll(".reveal").forEach(function (el) { io.observe(el); });
+    })();
+  </script>
+</body>
+</html>
